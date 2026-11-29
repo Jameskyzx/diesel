@@ -3839,7 +3839,7 @@ async function main(): Promise<void> {
                   acceptanceFixtureIds.regulation.uruguayDecree1352021 &&
                 row.limit.validFrom === "2023-05-14" &&
                 row.source.verifiedAt.toISOString() ===
-                  LATAM_SOURCE_REFRESH_SIGNOFF_ISO,
+                  NOVEMBER_2026_REVERIFICATION_ISO,
             ) &&
             values.get("ESC:CO") === 1.5 &&
             values.get("ESC:HC") === 0.46 &&

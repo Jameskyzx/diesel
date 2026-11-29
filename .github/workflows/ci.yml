@@ -223,6 +223,72 @@ jobs:
       - name: Verify 0010 to 0011 dirty-data fail-closed upgrade
         run: pnpm db:smoke:upgrade
 
+  governance-rehearsal:
+    name: Release fixture publication rehearsal (97 countries)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:ccc6e83d6e35e931dc7c5def2022729d5a6c370318d099181995567ff1fb4d6b # pg16
+        env:
+          POSTGRES_DB: diesel_ci
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d diesel_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/diesel_ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Reject install-time repository code
+        env:
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          LD_AUDIT: ""
+          LD_LIBRARY_PATH: ""
+          LD_PRELOAD: ""
+          PYTHONHOME: ""
+          PYTHONPATH: ""
+        shell: /bin/bash --noprofile --norc -Eeuo pipefail {0}
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          /usr/bin/test -f scripts/ci/verify-install-boundary.py
+          /usr/bin/test ! -L scripts/ci/verify-install-boundary.py
+          /usr/bin/printf '%s  %s\n' '3f748d691fdb12f9e65408e86c1a52fcab91d505a065ecaa6e28a1615c03f88c' 'scripts/ci/verify-install-boundary.py' | /usr/bin/sha256sum -c -
+          /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -S scripts/ci/verify-install-boundary.py
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+
+      - name: Migrate an empty PostgreSQL database
+        run: pnpm exec tsx scripts/db/migrate.ts
+
+      # The focused per-country acceptance checks otherwise run only inside a
+      # production release, where a stale check burns the release SHA.
+      - name: Rehearse the release country queue and its acceptance checks
+        env:
+          DATABASE_MODE: postgres
+          NODE_ENV: production
+        run: pnpm db:rehearse:governance-queue
+
   e2e:
     name: Playwright key flows (${{ matrix.shard }}/2)
     if: github.event_name != 'schedule'
@@ -605,6 +671,7 @@ jobs:
       - quality
       - deploy-contracts
       - postgres-migrations
+      - governance-rehearsal
       - e2e
       - fde-demo-e2e
       - portfolio-demo-e2e
@@ -623,6 +690,7 @@ jobs:
           ENV: /dev/null
           E2E_RESULT: ${{ needs.e2e.result }}
           FDE_DEMO_RESULT: ${{ needs.fde-demo-e2e.result }}
+          GOVERNANCE_REHEARSAL_RESULT: ${{ needs['governance-rehearsal'].result }}
           LD_AUDIT: ""
           LD_LIBRARY_PATH: ""
           LD_PRELOAD: ""
@@ -637,6 +705,7 @@ jobs:
           /usr/bin/test "${QUALITY_RESULT}" = "success" || exit 1
           /usr/bin/test "${DEPLOY_CONTRACTS_RESULT}" = "success" || exit 1
           /usr/bin/test "${POSTGRES_RESULT}" = "success" || exit 1
+          /usr/bin/test "${GOVERNANCE_REHEARSAL_RESULT}" = "success" || exit 1
           /usr/bin/test "${E2E_RESULT}" = "success" || exit 1
           /usr/bin/test "${DEMO_RESULT}" = "success" || exit 1
           /usr/bin/test "${FDE_DEMO_RESULT}" = "success" || exit 1

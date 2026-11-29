@@ -44,6 +44,7 @@
     "db:smoke:governance-concurrency": "node --conditions=react-server --import tsx scripts/db/postgres-governance-concurrency-smoke.ts",
     "db:smoke:rate-limit-concurrency": "node --conditions=react-server --import tsx scripts/db/postgres-rate-limit-concurrency-smoke.ts",
     "db:smoke:upgrade": "tsx scripts/db/postgres-upgrade-smoke.ts",
+    "db:rehearse:governance-queue": "node --conditions=react-server --import tsx scripts/db/rehearse-governance-country-queue.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env.local scripts/db/migrate.ts",
     "db:archive-invalid-products": "node --conditions=react-server --import tsx --env-file=.env.local scripts/db/archive-invalid-unpublished-products.ts",

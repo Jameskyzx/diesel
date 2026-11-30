@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # This file is deliberately source-only. The caller owns the governance
-# recovery traps, so running the 97-country loop and the demo catalogue
+# recovery traps, so running the 178-country loop and the demo catalogue
 # publication in another long-lived shell would weaken the existing signal and
 # rollback boundary. Both run after the pre-publish snapshot, so a failure
 # restores catalogue rows together with every other governance table.
@@ -53,7 +53,12 @@ publish_governance_country_fixtures_for_root() {
     SGP MAR QAT KWT OMN JOR IRN IRQ LBN SYR GUY HTI JAM BLZ CUB LBR LBY
     MLI MRT NER GTM HND NIC PRY URY PRK PSE SDN PRI NCL ERI GAB GMB GNB
     GNQ MOZ LSO MDG MUS FJI CAF COD COG GIN DJI AUS PNG BRN BTN SLB TLS
-    MWI SLE SOM SSD TCD SLV SUR TTO CAN USA CHN MLT
+    MWI SLE SOM SSD TCD SLV SUR TTO CAN USA CHN MLT AFG AGO ALB ARG ARM
+    ATA ATF AUT AZE BDI BEL BEN BFA BGD BGR BHS BIH BLR BOL BRA CHE CHL
+    COL CYP CZE DEU DNK ESH ESP EST FIN FLK FRA GBR GEO GRC GRL HRV HUN
+    IDN IND IRL ISL ITA JPN KAZ KGZ KOR LTU LUX LVA MDA MEX MKD MNE MYS
+    NLD NOR NPL NZL PER POL PRT ROU RUS SRB SVK SVN SWE TGO THA TJK TKM
+    TUR TWN UKR UZB VEN VNM VUT YEM
   )
 
   if [[ ! "${expected_release_id}" =~ ^[0-9a-f]{40}$ ]]; then
@@ -208,9 +213,9 @@ publish_governance_country_fixtures_for_root() {
     return 70
   fi
 
-  if [[ "${#country_iso3s[@]}" -ne 97 ]]; then
+  if [[ "${#country_iso3s[@]}" -ne 178 ]]; then
     publish_governance_country_fixtures_error \
-      "the publication queue must contain exactly 97 countries"
+      "the publication queue must contain exactly 178 countries"
     return 70
   fi
   for country_iso3 in "${country_iso3s[@]}"; do
@@ -225,7 +230,7 @@ publish_governance_country_fixtures_for_root() {
 
   for country_iso3 in "${country_iso3s[@]}"; do
     country_index=$((country_index + 1))
-    printf 'GOVERNANCE_COUNTRY_START %d/97 %s\n' \
+    printf 'GOVERNANCE_COUNTRY_START %d/178 %s\n' \
       "${country_index}" "${country_iso3}"
     if declare -F governance_run_tsx >/dev/null 2>&1; then
       if governance_run_tsx \
@@ -244,10 +249,10 @@ publish_governance_country_fixtures_for_root() {
       fi
     fi
     if [[ "${country_status}" -eq 0 ]]; then
-      printf 'GOVERNANCE_COUNTRY_COMPLETE %d/97 %s\n' \
+      printf 'GOVERNANCE_COUNTRY_COMPLETE %d/178 %s\n' \
         "${country_index}" "${country_iso3}"
     else
-      printf 'GOVERNANCE_COUNTRY_FAILED %d/97 %s status=%d\n' \
+      printf 'GOVERNANCE_COUNTRY_FAILED %d/178 %s status=%d\n' \
         "${country_index}" "${country_iso3}" "${country_status}" >&2
       return "${country_status}"
     fi

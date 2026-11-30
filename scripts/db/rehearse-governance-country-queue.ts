@@ -8,7 +8,7 @@
  *
  * 1. country directory seed and a full accepted fixture ingest (empty-DB rebuild
  *    steps 2-3 in docs/DEPLOYMENT.md), so the queue sees a populated database;
- * 2. the 97-country queue of `publish-governance-country-fixtures.sh`, one
+ * 2. the 178-country queue of `publish-governance-country-fixtures.sh`, one
  *    `--country=<ISO3>` process each;
  * 3. the demo catalogue ingest that follows the queue.
  *
@@ -21,6 +21,7 @@
 import { spawnSync } from "node:child_process";
 
 import { portfolioReleaseCountryIso3s } from "../../src/domain/portfolio-evidence";
+import { countryCatalog } from "../../src/server/db/seed/country-catalog";
 
 type Step = { label: string; args: readonly string[] };
 
@@ -45,9 +46,14 @@ function runStep({ label, args }: Step): boolean {
 
 function main(): void {
   const countries = [...portfolioReleaseCountryIso3s];
-  if (countries.length !== 97 || new Set(countries).size !== 97) {
+  const directory = new Set(countryCatalog.map(({ iso3 }) => iso3));
+  if (
+    new Set(countries).size !== countries.length ||
+    countries.length !== directory.size ||
+    countries.some((iso3) => !directory.has(iso3))
+  ) {
     throw new Error(
-      "The release country queue must hold 97 unique ISO3 codes.",
+      "The release country queue must hold every directory ISO3 exactly once.",
     );
   }
 
@@ -58,7 +64,7 @@ function main(): void {
     },
     { label: "full-ingest", args: ["scripts/db/ingest-accepted-fixtures.ts"] },
     ...countries.map((iso3, index) => ({
-      label: `country ${index + 1}/97 ${iso3}`,
+      label: `country ${index + 1}/${countries.length} ${iso3}`,
       args: ["scripts/db/ingest-accepted-fixtures.ts", `--country=${iso3}`],
     })),
     { label: "demo-catalogue", args: ["scripts/db/ingest-demo-catalogue.ts"] },

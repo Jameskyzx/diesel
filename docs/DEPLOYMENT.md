@@ -1268,7 +1268,7 @@ durable ledger 与后文恢复流程。回滚脚本继续用受信旧 ecosystem/
 `current`、环境、Nginx 和 PM2，且不放宽历史 root-runtime 安全边界。
 
 VPS 当前不预设 `pg_dump`；§4.3 会在同一个治理维护锁内完成 fresh JSON 快照、SHA-256
-校验、dry-run、无净变化的 `--apply` 恢复演练、97 国写入和公开验收。生产 install 只信任
+校验、dry-run、无净变化的 `--apply` 恢复演练、178 国写入和公开验收。生产 install 只信任
 当前 Git 提交中已在工作站通过完整门禁的版本控制 lockfile，使用
 `--frozen-lockfile --trust-lockfile`，避免 pnpm 11 在 registry TLS 故障时卡在逐项在线 lockfile
 供应链验证。registry 默认仍为 `https://registry.npmjs.org`；当前 normal path 不从
@@ -1784,6 +1784,13 @@ raw bounds 不替代法定展示标签，560、560.001 与 560.500 kW 均命中�
 完整历史/当前功率带与可寻址 EU-27 成员图。按 target-selection 代码顺序追加后，
 本节当前清单合计 97 个唯一国家命令。
 
+2026-11-30 起（ADR-279），队列在 MLT 之后按国家目录顺序追加其余 81 国，合计 178 个唯一
+国家命令，等于完整国家目录；`tests/fixture-target-selection.test.ts` 与 CI 的 178 国演练
+锁定这一点。这 81 国只由本队列出现前的发布写过，此后每次发布都不再触及，所以 2026-11-29
+的 `d219c077` 发布后，它们的国家核对日期、PER 与 ISL 的更正仍未上线。定向运行只发布该国
+目标图引用的来源，不发布市场数据。发布闭包变为
+`153 jurisdictions / 88 regulations / 1978 limits / 315 sources`。
+
 公开 `/api/countries` 的部署前快照只有 175 国；与 178 国代码目录只读对比后确认缺少
 LIE、SGP、MLT。LIE/SGP 均已有更早批次签核的完整 fixture（LIE：2 regulations / 80 limits；
 SGP：2 regulations / 40 limits），不是本轮新研究结论；本次只追加两条定向同步命令，
@@ -1794,8 +1801,8 @@ MLT 则按 #260 新增目录、1:10m 几何和 EU 成员关系。发布后公开
 后台或另一发布进程不得并行治理写入。子 shell 的 `ERR`、`INT`、`TERM`、`HUP`、`EXIT`
 trap 会在
 任一国家发布或后续公开验收失败/中断时，只执行一次已校验的 `snapshot_path` /
-`snapshot_sha256` 事务恢复并以非零状态停止；恢复输出也必须进入发布记录。97 国写入、公开
-目录计数、97 个国家页面和代表性语义读回全部成功后，子进程才把 0600
+`snapshot_sha256` 事务恢复并以非零状态停止；恢复输出也必须进入发布记录。178 国写入、公开
+目录计数、178 个国家页面和代表性语义读回全部成功后，子进程才把 0600
 `RECOVERY_REQUIRED` 在同一状态目录原子重命名为 0600 `PUBLISH_COMMITTED`；这次
 rename 及其目录 `fsync` 是数据库与 host 之间唯一的跨域 commit point。commit 前任何失败都恢复旧快照，随后
 把 `RECOVERY_REQUIRED` 原子持久迁移为 `HOST_ROLLBACK_REQUIRED`。外层随后必须重新取得同一
@@ -2430,7 +2437,7 @@ Migration `0014_governed_catalog_engines.sql` 新增 `catalog_engines` 表、`ca
 `scripts/db/backup-postgres.ts`（并 `pg_restore --list` / `sha256sum --check` 校验）、
 `scripts/db/migrate.ts` 和 `run_production_readback ... scripts/db/verify-production-readback.ts`，
 再对新的 master SHA 走完整发布。`0014` 只新增表、枚举值和带默认值的列，旧 release 可在迁移后继续运行。
-完整发布的 fixture 队列（`publish-governance-country-fixtures.sh`）在 97 国之后自动运行
+完整发布的 fixture 队列（`publish-governance-country-fixtures.sh`）在 178 国之后自动运行
 `scripts/db/ingest-demo-catalogue.ts`，无需另行操作。它与国家发布处在同一发布前快照、恢复 trap 和
 维护锁内：日志依次出现 `GOVERNANCE_CATALOGUE_START` / `GOVERNANCE_CATALOGUE_COMPLETE`；失败时打印
 `GOVERNANCE_CATALOGUE_FAILED status=N` 并恢复整份快照。脚本以独立的 editor/reviewer 自动化身份逐条

@@ -13,6 +13,7 @@ import {
   fixtureCountryJurisdictions,
 } from "../src/server/db/seed/acceptance-fixtures";
 import { CANADA_COMPLETENESS_SIGNOFF_ISO } from "../scripts/db/ingest-signoff";
+import { countryCatalog } from "../src/server/db/seed/country-catalog";
 import { NOVEMBER_2026_REVERIFICATION_ISO } from "../src/server/db/seed/reverification-2026-11";
 
 describe("accepted fixture target selection", () => {
@@ -210,7 +211,7 @@ describe("accepted fixture target selection", () => {
     ).toBe(true);
   });
 
-  it("keeps the current 97-country deployment queue unique and closed between target and full selection", () => {
+  it("keeps the 178-country deployment queue equal to the directory, unique and closed between target and full selection", () => {
     const targets = portfolioReleaseCountryIso3s.map((countryIso3) =>
       buildTargetSelection(countryIso3, limits),
     );
@@ -224,16 +225,22 @@ describe("accepted fixture target selection", () => {
     const targetSourceIds = new Set(
       targets.flatMap((target) => [...target.sourceIds]),
     );
-    const targetLimitIds = targets
-      .flatMap((target) => target.limitRows.map((limit) => limit.id))
-      .sort();
+    // EU members share the EU regulations, so their target limits overlap.
+    const targetLimitIds = [
+      ...new Set(
+        targets.flatMap((target) => target.limitRows.map((limit) => limit.id)),
+      ),
+    ].sort();
 
-    expect(portfolioReleaseCountryIso3s).toHaveLength(97);
-    expect(new Set(portfolioReleaseCountryIso3s).size).toBe(97);
-    expect(full.jurisdictionIds.size).toBe(97);
-    expect(full.regulationIds.size).toBe(29);
-    expect(full.limitRows).toHaveLength(667);
-    expect(full.sourceIds.size).toBe(204);
+    expect(portfolioReleaseCountryIso3s).toHaveLength(178);
+    expect(new Set(portfolioReleaseCountryIso3s).size).toBe(178);
+    expect(new Set(portfolioReleaseCountryIso3s)).toEqual(
+      new Set(countryCatalog.map(({ iso3 }) => iso3)),
+    );
+    expect(full.jurisdictionIds.size).toBe(153);
+    expect(full.regulationIds.size).toBe(88);
+    expect(full.limitRows).toHaveLength(1978);
+    expect(full.sourceIds.size).toBe(315);
     expect(full.jurisdictionIds).toEqual(targetJurisdictionIds);
     expect(full.regulationIds).toEqual(targetRegulationIds);
     expect(full.sourceIds).toEqual(targetSourceIds);

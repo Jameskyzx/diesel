@@ -766,4 +766,6 @@ supersede #14 的 MLT 排除、#2 的 CHN 单功率带、#173 的 ARE 通用日�
 | 266 | PER / 卡车·客车 | D.S. 003-2024-EM（El Peruano 2024-02-02）改写 D.S. 029-2021-MINAM 第一项最终补充规定：Euro 6/VI、Tier 3 与 EPA 2010 自 D.S. 014-2021-EM 第 4 条（10 ppm 低硫燃油义务）生效后 6 个月起适用；D.S. 024-2026-EM（2026-10-29）把 10 ppm 柴油 B5 定为 2030-08-31、汽油 2029-08-31。annex I.7/I.8 的 Euro IV 行（2005/55/EC B1）仍为现行路径 | 卡车/客车每 scope 返回 Euro IV 9 条：ESC CO 1.5、HC 0.46、NOx 3.5、PM 0.02 g/kWh；ETC CO 4.0、NMHC 0.55、NOx 3.5、PM 0.03 g/kWh；ELR 烟度 0.5 m⁻¹。`2021-10-16`（成员关系起点）至 `2032-01-01` 均为该 9 条。Euro VI/A 记录改为 adopted、不设生效日，不作为现行结果返回；条文未写明按柴油还是汽油日期起算，按柴油推算约 `2031-02-28`，待负责人确认。construction/agriculture 仍 no-data | 本地 accepted，待随 2026-11 发布部署；PER 由"待复核"改为"已核对" |
 
 97 国发布闭包随 #265 变为 `97 jurisdictions / 29 regulations / 667 limits / 204 sources`
-（PER 不在 97 国队列内，#266 不改变该闭包）。
+（PER 不在 97 国队列内，#266 不改变该闭包）。2026-11-30 起发布队列扩为全部 178 国
+（ADR-279），PER 进入队列，发布闭包为 `153 jurisdictions / 88 regulations / 1978 limits /
+315 sources`。

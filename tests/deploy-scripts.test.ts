@@ -6907,7 +6907,7 @@ printf '%s\\n' "$value"
     );
   });
 
-  it("runs the fixed 97-country queue, then the demo catalogue, without changing the caller's recovery traps", async () => {
+  it("runs the fixed 178-country queue, then the demo catalogue, without changing the caller's recovery traps", async () => {
     const fixture = await createGovernanceCountryPublisherFixture();
     try {
       const result = await executeGovernanceCountryPublisher(fixture);
@@ -6916,13 +6916,13 @@ printf '%s\\n' "$value"
       const invocations = (await readFile(fixture.invocationLog, "utf8"))
         .trim()
         .split("\n");
-      expect(invocations).toHaveLength(98);
-      const countryInvocations = invocations.slice(0, 97);
+      expect(invocations).toHaveLength(179);
+      const countryInvocations = invocations.slice(0, 178);
       expect(countryInvocations[0]).toBe(
         "pnpm exec tsx --conditions=react-server scripts/db/ingest-accepted-fixtures.ts --country=CRI",
       );
       expect(countryInvocations.at(-1)).toBe(
-        "pnpm exec tsx --conditions=react-server scripts/db/ingest-accepted-fixtures.ts --country=MLT",
+        "pnpm exec tsx --conditions=react-server scripts/db/ingest-accepted-fixtures.ts --country=YEM",
       );
       expect(
         countryInvocations.every((invocation) =>
@@ -6931,7 +6931,7 @@ printf '%s\\n' "$value"
           ),
         ),
       ).toBe(true);
-      expect(new Set(countryInvocations).size).toBe(97);
+      expect(new Set(countryInvocations).size).toBe(178);
       expect(invocations.at(-1)).toBe(
         "pnpm exec tsx --conditions=react-server scripts/db/ingest-demo-catalogue.ts",
       );
@@ -6958,7 +6958,7 @@ printf '%s\\n' "$value"
       });
       expect(result.exitCode).toBe(23);
       expect(result.stderr).toContain(
-        "GOVERNANCE_COUNTRY_FAILED 5/97 PHL status=23",
+        "GOVERNANCE_COUNTRY_FAILED 5/178 PHL status=23",
       );
       const invocations = (await readFile(fixture.invocationLog, "utf8"))
         .trim()
@@ -6984,7 +6984,7 @@ printf '%s\\n' "$value"
       const invocations = (await readFile(fixture.invocationLog, "utf8"))
         .trim()
         .split("\n");
-      expect(invocations).toHaveLength(98);
+      expect(invocations).toHaveLength(179);
       await expect(readFile(fixture.trapLog, "utf8")).resolves.toBe("24\n");
     } finally {
       await rm(fixture.root, { force: true, recursive: true });

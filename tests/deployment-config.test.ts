@@ -1720,8 +1720,8 @@ describe("diesel.jamesky.site Nginx boundary", () => {
       "scripts/db/restore-governance-snapshot.ts",
     );
     expect(protectedCountries).toEqual(expectedProtectedCountries);
-    expect(protectedCountries).toHaveLength(97);
-    expect(new Set(protectedCountries).size).toBe(97);
+    expect(protectedCountries).toHaveLength(178);
+    expect(new Set(protectedCountries).size).toBe(178);
     expect(publishedCountries).toEqual(protectedCountries);
     expect(governanceCountryFixturePublisher).not.toContain(
       "validate-public-governance.sh",
@@ -1733,7 +1733,7 @@ describe("diesel.jamesky.site Nginx boundary", () => {
       'rm -f "${recovery_marker}"',
     );
     expect(publicGovernanceValidator).toContain(
-      "97 jurisdictions / 29 regulations / 667 limits / 204 sources",
+      "153 jurisdictions / 88 regulations / 1978 limits / 315 sources",
     );
     expect(deploymentRunbook).toContain("§1039.140 / §1065.20(e) ties-to-even");
     expect(deploymentRunbook).toContain("[129.5,560.501)");

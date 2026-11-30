@@ -86,6 +86,13 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
   updates merged since 10-28 are live.
   - All 97 countries passed their focused acceptance checks. The catalogue kept its 24 models
     unchanged and the 14 demo feedback records were kept.
+  - Gap found after the release: the November corrections reached only the 97 queued
+    countries.
+    - The home page and map show 84 countries as verified, not the planned 158; the other 74
+      keep their August country dates. Their detail pages already show 11-18.
+    - The PER and ISL corrections are not live: PER still returns Euro VI from 2024-10-01.
+    - Cause: those 81 countries are outside the release queue. ADR-279 extends the queue to all
+      178 countries for the next release.
   - Operator acceptance, 19:56–20:00 UTC: `verify-release.sh` against the public origin
     passed (health, readiness, products, `/`, `/map`, `/chat`, `/countries/CHN` in both
     locales, and the direct chat SSE). `/products`, `/timeline` and the product pages returned
@@ -116,7 +123,7 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 
 | Item | Current | Boundary |
 | --- | --- | --- |
-| Published regulation closure | 97 jurisdictions / 29 regulations / 667 limits / 204 sources | Reviewed public-source fixtures; not legal advice |
+| Published regulation closure | 153 jurisdictions / 88 regulations / 1978 limits / 315 sources (repository; live after the next release, ADR-279) | Reviewed public-source fixtures; not legal advice |
 | Country directory | 178 ISO3 entries, 177 map features | Directory presence is not numeric-regulation coverage |
 | Approved real products / certifications | 0 / 0 | No real commercial-availability claim |
 | Product catalogue | Governed `catalog_engines`; fixture of 24 fictional `DEMO-` models | Declarations, not certification; public read returns demo rows only |

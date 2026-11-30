@@ -224,7 +224,7 @@ jobs:
         run: pnpm db:smoke:upgrade
 
   governance-rehearsal:
-    name: Release fixture publication rehearsal (97 countries)
+    name: Release fixture publication rehearsal (178 countries)
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -22,7 +22,7 @@ flowchart LR
     Tools --> Services
     Services --> Domain["Pure domain rules<br/>applicability, fit, timeline"]
     Services --> Repos["Repositories (Drizzle)"]
-    Repos --> PG["PostgreSQL<br/>97 jurisdictions, 667 limits, 204 sources"]
+    Repos --> PG["PostgreSQL<br/>153 jurisdictions, 1,978 limits, 315 sources"]
     Ops["Governed release<br/>snapshot → publish → verify"] --> PG
 ```
 

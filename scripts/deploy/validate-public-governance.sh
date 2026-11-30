@@ -14,12 +14,12 @@ validate_public_governance() {
 release_id="${1:?expected app version is required}"
 export release_id
 public_origin="https://diesel.jamesky.site"
-# Expected target/full graph closure: 97 jurisdictions / 29 regulations / 667 limits / 204 sources.
-published_countries="CRI ECU PAN DOM PHL PAK SAU ARE ISR ZAF EGY GHA KEN RWA TZA ZMB ZWE CIV DZA TUN ETH CMR SEN NGA UGA BWA NAM SWZ KHM LAO LKA MMR MNG LIE SGP MAR QAT KWT OMN JOR IRN IRQ LBN SYR GUY HTI JAM BLZ CUB LBR LBY MLI MRT NER GTM HND NIC PRY URY PRK PSE SDN PRI NCL ERI GAB GMB GNB GNQ MOZ LSO MDG MUS FJI CAF COD COG GIN DJI AUS PNG BRN BTN SLB TLS MWI SLE SOM SSD TCD SLV SUR TTO CAN USA CHN MLT"
+# Expected target/full graph closure: 153 jurisdictions / 88 regulations / 1978 limits / 315 sources.
+published_countries="CRI ECU PAN DOM PHL PAK SAU ARE ISR ZAF EGY GHA KEN RWA TZA ZMB ZWE CIV DZA TUN ETH CMR SEN NGA UGA BWA NAM SWZ KHM LAO LKA MMR MNG LIE SGP MAR QAT KWT OMN JOR IRN IRQ LBN SYR GUY HTI JAM BLZ CUB LBR LBY MLI MRT NER GTM HND NIC PRY URY PRK PSE SDN PRI NCL ERI GAB GMB GNB GNQ MOZ LSO MDG MUS FJI CAF COD COG GIN DJI AUS PNG BRN BTN SLB TLS MWI SLE SOM SSD TCD SLV SUR TTO CAN USA CHN MLT AFG AGO ALB ARG ARM ATA ATF AUT AZE BDI BEL BEN BFA BGD BGR BHS BIH BLR BOL BRA CHE CHL COL CYP CZE DEU DNK ESH ESP EST FIN FLK FRA GBR GEO GRC GRL HRV HUN IDN IND IRL ISL ITA JPN KAZ KGZ KOR LTU LUX LVA MDA MEX MKD MNE MYS NLD NOR NPL NZL PER POL PRT ROU RUS SRB SVK SVN SWE TGO THA TJK TKM TUR TWN UKR UZB VEN VNM VUT YEM"
 export PUBLISHED_COUNTRIES="${published_countries}"
 read -r -a published_country_codes <<<"${published_countries}"
-if [[ "${#published_country_codes[@]}" -ne 97 ]]; then
-  echo "Public governance validation must cover exactly 97 jurisdictions" >&2
+if [[ "${#published_country_codes[@]}" -ne 178 ]]; then
+  echo "Public governance validation must cover exactly 178 countries" >&2
   exit 70
 fi
 curl_common=(

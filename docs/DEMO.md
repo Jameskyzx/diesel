@@ -41,7 +41,7 @@ substitute the currently hosted release for the local walkthrough.
 
 Clarify that 178 ISO3 entries are a country directory and published evidence
 boundary, not 178 countries with numeric emission limits. The reviewed
-publication closure is 97 jurisdictions, 29 regulations, 667 limits, and 204
+publication closure is 153 jurisdictions, 88 regulations, 1,978 limits, and 315
 sources; there are zero approved real-product fixtures.
 
 ### 0:30–1:15 — Show the failure boundary first
@@ -118,7 +118,7 @@ expert sign-off, and no real-user adoption claim.
 > 口径和来源。确定性代码负责事实，LLM 只能选择只读工具并解释通过校验的结果。
 
 明确 178 个 ISO3 是国家目录和已发布证据边界，不代表 178 国都有数值限值。当前发布
-闭包为 97 个辖区、28 条法规、651 条限值、203 个来源；获准公开的真实产品为 0。
+闭包为 153 个辖区、88 条法规、1,978 条限值、315 个来源；获准公开的真实产品为 0。
 
 ### 0:30–1:15：先展示失败关闭
 

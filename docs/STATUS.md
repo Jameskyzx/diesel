@@ -9,8 +9,8 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 ## Production / 线上
 
 - Public read-only demo: <https://diesel.jamesky.site>.
-- Last operator readback: 2026-10-28T05:05+00:00, `/api/health` `status=ok`, release
-  `7462e6ca5856a8f76ef8f4f500601f1ac3816213`. This is an operator observation, not a
+- Last operator readback: 2026-11-29T19:55+00:00, `/api/health` `status=ok`, release
+  `d219c077846cbf6493701265820faa65e3a4a7e6`. This is an operator observation, not a
   continuously verified claim.
 - Release 2026-10-24 (full governance release, durable operation `11a8fcdb`, completed
   12:40 UTC, exit 0, host `COMMITTED` / `PUBLISH_FINALIZED`): customer feedback capture
@@ -60,6 +60,42 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
     and no governance data was written.
   - The fast windows observed so far were early mornings in Beijing time, so the next attempt
     starts in such a window, after a link check.
+- Release attempt 2026-11-26 (`f99d1515`, the same release): failed safely on the slow link
+  and is not live.
+  - It stopped in `PENDING:RECOVERY_REQUIRED`. The documented recovery finished at about
+    20:10 UTC on 11-27: `HOST_ROLLBACK_COMPLETED`, the host back on `7462e6ca`, and the
+    database equal to the 11-26 pre-release snapshot.
+  - Since then the snapshot export reuses unchanged rows by digest from the previous
+    snapshot, so a slow link no longer has to carry the whole export.
+- Release attempt 2026-11-28 (`b14c62d0`, durable operation `1a6e5b6c`, started 20:00 UTC):
+  failed safely at 20:57 UTC and is not live.
+  - The snapshot export took about 2 minutes with row reuse. The 97-country queue then
+    stopped at country 59/97 (`URY`, exit 70); 58 countries had passed.
+  - Cause: a focused check in `scripts/db/ingest-accepted-fixtures.ts` still expected the
+    August sign-off date on the URY sources after the November re-verification. These checks
+    did not run in CI.
+  - The database was restored to the pre-release snapshot with identical table counts, the
+    host rolled back to `7462e6ca`, `/api/health` returned `status=ok`, and no recovery marker
+    remains.
+  - The fix corrected the check and added the CI job `governance-rehearsal` to the required
+    gate. It runs the country directory, a full ingest, the 97-country queue and the catalogue
+    on an empty PostgreSQL database.
+- Release 2026-11-29 (full governance release `d219c077`, durable operation `3c163a51`,
+  18:54–19:52 UTC, exit 0, host `COMMITTED` / `PUBLISH_FINALIZED`): the November 2026 source
+  re-verification, the `/timeline` regulation change page, Next.js 16.4.6 and the dependency
+  updates merged since 10-28 are live.
+  - All 97 countries passed their focused acceptance checks. The catalogue kept its 24 models
+    unchanged and the 14 demo feedback records were kept.
+  - Operator acceptance, 19:56–20:00 UTC: `verify-release.sh` against the public origin
+    passed (health, readiness, products, `/`, `/map`, `/chat`, `/countries/CHN` in both
+    locales, and the direct chat SSE). `/products`, `/timeline` and the product pages returned
+    200.
+  - The provider canary passed; its real AI chat, the first after the switch, returned 200 in
+    6.4 s. After 46 s idle, `e2e-live/chat-starters.spec.ts` ran all six real starters (three
+    each in Chinese and English) with no retries: 6/6 passed, with no 429 or 503. This
+    completes the chat-admission acceptance in
+    [PRODUCTION_CLOSEOUT.md](PRODUCTION_CLOSEOUT.md) for this release; it is not an
+    availability guarantee.
 - Deployment and rollback follow [DEPLOYMENT.md](DEPLOYMENT.md). After each release, update
   the block below; the production canary compares it with `/api/health` and also accepts the
   exact master commit it checked out, so the window before this record merges does not fail.
@@ -68,9 +104,9 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 ```json
 {
   "publicRuntime": {
-    "observedAt": "2026-10-28T05:05+00:00",
+    "observedAt": "2026-11-29T19:55+00:00",
     "status": "ok",
-    "version": "7462e6ca5856a8f76ef8f4f500601f1ac3816213"
+    "version": "d219c077846cbf6493701265820faa65e3a4a7e6"
   }
 }
 ```

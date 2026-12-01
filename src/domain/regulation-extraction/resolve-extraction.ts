@@ -265,6 +265,13 @@ export function limitIssues(
     limit.powerMaxKw <= limit.powerMinKw
   )
     issues.push(issue("invalid_power_range", "功率上限必须大于下限。"));
+  if (limit.validFrom === null)
+    issues.push(
+      issue(
+        "date_missing",
+        "原文没有写明这条限值从哪天开始，请对照原文填写起始日期。",
+      ),
+    );
   const dates = [limit.validFrom, limit.validTo].filter(
     (value): value is string => value !== null,
   );
@@ -280,7 +287,11 @@ export function limitIssues(
         "适用日期既不在本条摘录里，也不是已核对的法规日期，请核对。",
       ),
     );
-  if (limit.validTo !== null && limit.validTo <= limit.validFrom)
+  if (
+    limit.validFrom !== null &&
+    limit.validTo !== null &&
+    limit.validTo <= limit.validFrom
+  )
     issues.push(issue("invalid_date_range", "截止日期必须晚于起始日期。"));
   return issues;
 }

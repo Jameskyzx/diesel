@@ -125,9 +125,11 @@ const extractionLimitSchema = z
       .nullable()
       .describe("Upper power bound in kW as written; null when none."),
     testCycleCode: z.string().trim().min(1).max(50).nullable(),
-    validFrom: isoDateSchema.describe(
-      "First day the limit applies, YYYY-MM-DD.",
-    ),
+    validFrom: isoDateSchema
+      .nullable()
+      .describe(
+        "First day the limit applies, YYYY-MM-DD, only when the document states it; null otherwise.",
+      ),
     validTo: isoDateSchema.nullable(),
     page: pageSchema,
     section: z
@@ -179,6 +181,7 @@ export const regulationExtractionIssueCodes = [
   "value_not_in_quote",
   "power_not_in_quote",
   "date_not_in_quote",
+  "date_missing",
   "name_not_in_quote",
   "invalid_pollutant",
   "invalid_unit",
@@ -220,7 +223,7 @@ export const regulationDraftLimitItemSchema = z
     powerMinKw: z.number().nullable(),
     powerMaxKw: z.number().nullable(),
     testCycleCode: z.string().nullable(),
-    validFrom: isoDateSchema,
+    validFrom: isoDateSchema.nullable(),
     validTo: isoDateSchema.nullable(),
     page: pageSchema,
     section: z.string().nullable(),

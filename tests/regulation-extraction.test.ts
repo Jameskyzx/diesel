@@ -201,6 +201,18 @@ describe("regulation extraction checks", () => {
     expect(codes(result.limits[0]!.issues)).toEqual(["date_not_in_quote"]);
   });
 
+  it("keeps an unstated start date empty for the editor to fill", async () => {
+    // A real model answered null for table rows without a start date; the
+    // whole extraction must not be rejected for that.
+    const { regulationExtractionSchema } =
+      await import("@/features/regulation-extraction/schemas");
+    const unstated = extraction({ validFrom: null });
+    expect(regulationExtractionSchema.safeParse(unstated).success).toBe(true);
+    const result = resolve(unstated);
+    expect(result.limits[0]!.validFrom).toBeNull();
+    expect(codes(result.limits[0]!.issues)).toEqual(["date_missing"]);
+  });
+
   it("reads the fictional sample with the offline rules", () => {
     const sample = FICTIONAL_REGULATION_SAMPLE_TEXT.split("\f");
     const prompt = sample
@@ -307,7 +319,8 @@ function confirmable(
       section: limit.section,
       testCycleCode: limit.testCycleCode,
       unitCode: limit.unitCode as "g/kWh",
-      validFrom: limit.validFrom,
+      // The fictional sample states every start date.
+      validFrom: limit.validFrom!,
       validTo: limit.validTo,
     })),
     limitsUnavailable: false,

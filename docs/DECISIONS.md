@@ -6864,7 +6864,7 @@
   - 服务端确定性核对（`src/domain/regulation-extraction/resolve-extraction.ts`）：摘录必须在所注页码上
     （复用反馈的 `evidenceFoundIn`）；限值、功率上下限、日期必须写在摘录里（只写年份不算日期；限值起始日
     可取已核对的法规日期）；污染物、单位、适用范围必须是允许代码；原文写的发布机关必须属于所选辖区。
-    问题记在每项的 `issues[]`，不自动改值。
+    原文没写起始日的限值留空并标 `date_missing`，编辑补填前不能保存。问题记在每项的 `issues[]`，不自动改值。
   - 预览存为 `entity_type = regulation` 的导入批次。确认只接受批次创建者和识别时的辖区与来源，按人工
     改动后的内容重算核对，并经 `/api/admin/drafts` 同一 schema 与 `createDraft` 同一写入函数创建一条
     v1 法规草稿。限值的 `measurementBasis` 记录 `p.<页>, <表/条款>`；变更原因为

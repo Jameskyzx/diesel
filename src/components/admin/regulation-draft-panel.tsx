@@ -121,7 +121,7 @@ function toLimits(preview: RegulationExtractionPreview): EditableLimit[] {
     section: text(limit.section),
     testCycleCode: text(limit.testCycleCode),
     unitCode: limit.unitCode,
-    validFrom: limit.validFrom,
+    validFrom: text(limit.validFrom),
     validTo: text(limit.validTo),
   }));
 }
@@ -673,7 +673,7 @@ export function RegulationDraftPanel({
                     powerMinKw: numberOrNull(limit.powerMinKw),
                     quote: limit.quote,
                     unitCode: limit.unitCode,
-                    validFrom: limit.validFrom,
+                    validFrom: nullable(limit.validFrom),
                     validTo: nullable(limit.validTo),
                   },
                   quoteVerified,

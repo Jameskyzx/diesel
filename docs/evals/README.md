@@ -36,7 +36,7 @@ an in-memory rate limiter, no SDK retries, the harness's own five-call / 1,500-t
 bound and a 90-second deadline per case. The required evidence is derived independently
 from the case's user text.
 
-The budget is 240,000 tokens, and a case starts only while 12,000 tokens remain. Usage is
+The budget is 320,000 tokens, and a case starts only while 12,000 tokens remain. Usage is
 known only after a call ends, so this is a post-call budget, not a provider billing cap. How
 it is derived: every harness step resends about 10.5k characters (system prompt about 4.4k,
 tool schema about 5.6k). The 2026-10-18 report calibrates this at about 3 characters per
@@ -44,8 +44,12 @@ token, so a step is about 3.7k tokens. The 18 cases need at least 39 steps (16 Ã
 two-task case 3, the two-turn case 4), which is about 144k; the 2026-11-10 v27 run used
 162k. Since v28 (ADR-280) each answered evidence result also returns its verified `facts`
 projection (searches excepted), at most 24 KB each, so the model can explain them. Measured
-offline on 2026-12-01, these add about 82 KB over the 18 cases, roughly 30â€“40k tokens.
-The rest covers corrective steps and fact-check rewrites.
+offline on 2026-12-01, these add about 82 KB over the 18 cases. Every later step in a case
+resends them, so they cost much more than that once: the first paid v28 run (2026-12-01)
+used 242,481 tokens for the first 14 cases and stopped at the old 240,000 budget before the
+last four. The same 14 cases used about 128k in v27. With 320,000, the second run finished
+all 18 cases on 249,772 tokens, which leaves room for corrective steps and fact-check
+rewrites.
 
 The report records each case's `narrative` (`verified`, `general`, `fallback`, ...) and
 `narrativeRejections`, and the summary counts them. A published explanation has always

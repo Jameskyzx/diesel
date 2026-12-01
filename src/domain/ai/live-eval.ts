@@ -14,9 +14,10 @@ import {
 
 export const LIVE_EVAL_MAX_CASES = 18;
 // Derived in docs/evals/README.md: 39 minimum model steps for the 18 cases at
-// about 3.7k tokens each, the verified facts each answer step now carries
-// (ADR-280), plus corrective and fact-check rewrite steps.
-export const LIVE_EVAL_MAX_TOKENS = 240_000;
+// about 3.7k tokens each, the verified facts each later step resends (ADR-280),
+// plus corrective and fact-check rewrite steps. The first v28 run used 242k
+// tokens for 14 cases.
+export const LIVE_EVAL_MAX_TOKENS = 320_000;
 export const LIVE_EVAL_CASE_TIMEOUT_MS = 90_000;
 export const LIVE_EVAL_CASE_TOKEN_RESERVE = 12_000;
 export const LIVE_EVAL_MAX_RETRIES_PER_MODEL_CALL = 0 as const;

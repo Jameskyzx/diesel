@@ -165,6 +165,11 @@ test("drafts a fictional regulation with AI; only a second reviewer publishes it
   await page.getByLabel("审核理由").fill("已逐条核对虚构示例的页码和摘录。");
   await page.getByRole("button", { name: "提交审核确认" }).click();
   await expect(page.getByText("草稿已审核。")).toBeVisible();
+  // The notice appears before the queue refresh; wait for the reviewed row so
+  // the open/closed state of the details element is settled before toggling it.
+  await expect(
+    page.getByRole("cell", { name: "reviewed", exact: true }),
+  ).toBeVisible();
   const publishReason = page.getByLabel("发布理由");
   if (!(await publishReason.isVisible())) {
     await page.getByText(/查看 v1 payload、发布差异与依赖/).click();

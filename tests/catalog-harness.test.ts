@@ -257,30 +257,59 @@ describe(
     });
     it.each([
       [
+        ["product_fit", "regulations"],
         "Evaluate the regulatory fit and supply status of DEMO-ENG-100 for CHN non-road at 100 kW as of 2026-08-13.",
         ["product_fit"],
       ],
       [
+        ["product_fit", "regulations"],
         "判断 DEMO-ENG-100 在 CHN non-road 100 kW、2031-01-01 的合规适配与供应状态。",
         ["product_fit"],
       ],
       [
+        ["product_fit", "regulations"],
         "同时核对 CHN non-road 100 kW 在 2026-08-13 的法规，并判断 DEMO-ENG-100 是否适配。",
         ["product_fit", "regulations"],
       ],
       [
+        ["product_fit", "regulations"],
         "Does DEMO-ENG-100 fit CHN non-road 100 kW, and what are the NOx limits?",
         ["product_fit", "regulations"],
       ],
+      [
+        ["opportunity_score", "market", "regulations"],
+        "为 CHN 和 BRA 的 non-road 100 kW 做 2026-08-13 机会评分。",
+        ["opportunity_score"],
+      ],
+      [
+        ["opportunity_score", "market"],
+        "Calculate the market opportunity score for CHN and BRA non-road 100 kW.",
+        ["opportunity_score"],
+      ],
+      [
+        ["opportunity_score", "market"],
+        "Compare the CHN and BRA markets and score the opportunity for non-road 100 kW.",
+        ["opportunity_score", "market"],
+      ],
+      [
+        ["sales_brief", "opportunity_score", "market", "regulations"],
+        "以 CHN 为目标、BRA 为对照，生成 non-road 100 kW、2026-08-13 的销售简报。",
+        ["sales_brief"],
+      ],
+      [
+        ["sales_brief", "opportunity_score"],
+        "生成 CHN 的销售简报，并单独给出机会评分。",
+        ["sales_brief", "opportunity_score"],
+      ],
+      [
+        ["regulations", "market"],
+        "Evaluate the regulatory fit of CHN non-road 100 kW.",
+        ["regulations", "market"],
+      ],
     ] as const)(
-      "keeps a regulations task next to product fit only when the user asks for it: %s",
-      (text, expected) => {
-        expect(harnessTurnTasks(["product_fit", "regulations"], text)).toEqual(
-          expected,
-        );
-        expect(harnessTurnTasks(["regulations"], text)).toEqual([
-          "regulations",
-        ]);
+      "keeps a task a composite task covers only when the user asks for it: %j %s",
+      (tasks, text, expected) => {
+        expect(harnessTurnTasks([...tasks], text)).toEqual(expected);
       },
     );
     it("rejects a regulations query the user never asked for next to product fit", async () => {
@@ -337,6 +366,69 @@ describe(
         expect(summary?.completed).toBe(true);
         expect(summary?.evidence.map((e) => e.result.tool)).toEqual([
           "findCompatibleProducts",
+        ]);
+      } finally {
+        if (original === undefined) delete process.env.DATABASE_MODE;
+        else process.env.DATABASE_MODE = original;
+      }
+    });
+    it("rejects market and regulation queries the user never asked for after an opportunity score", async () => {
+      const original = process.env.DATABASE_MODE;
+      process.env.DATABASE_MODE = "pglite-demo";
+      try {
+        demoDatabase = await getDemoDatabase();
+        const state: ConversationState = {
+          ...empty,
+          tasks: ["opportunity_score"],
+          countryIso3s: ["CHN", "BRA"],
+          applicationScope: "non-road",
+          powerKw: 100,
+          asOf: "2026-08-13",
+        };
+        const evidence = (
+          task: "opportunity_score" | "market" | "regulations",
+        ) => ({
+          state,
+          locale: "en",
+          action: {
+            type: "evidence",
+            task,
+            countryIso3: null,
+            sourceQuery: null,
+            marketPeriod: null,
+          },
+        });
+        const model = modelFor([
+          evidence("opportunity_score"),
+          evidence("market"),
+          evidence("regulations"),
+          {
+            state,
+            locale: "en",
+            action: {
+              type: "answer",
+              message: "Review the score components before prioritising.",
+            },
+          },
+        ]);
+        let summary: HarnessTurnSummary | undefined;
+        const body = await request(
+          model,
+          "Score the opportunity for CHN and BRA non-road 100 kW as of 2026-08-13.",
+          null,
+          undefined,
+          (completed) => {
+            summary = completed;
+          },
+        ).text();
+        expect(model.doGenerateCalls).toHaveLength(4);
+        expect(body).toContain('"toolName":"calculateOpportunityScore"');
+        expect(body).not.toContain('"toolName":"compareMarkets"');
+        expect(body).not.toContain('"toolName":"compareRegulations"');
+        expect(body).toContain('"finishReason":"stop"');
+        expect(summary?.completed).toBe(true);
+        expect(summary?.evidence.map((e) => e.result.tool)).toEqual([
+          "calculateOpportunityScore",
         ]);
       } finally {
         if (original === undefined) delete process.env.DATABASE_MODE;

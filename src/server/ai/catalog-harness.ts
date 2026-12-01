@@ -264,31 +264,52 @@ const applicationScopeMentions: Record<string, RegExp> = {
   "on-road": /(?<!非)(?:道路|公路)|(?<!non[-\s]?)\bon.?road\b/iu,
 };
 
-// product_fit already evaluates the applicable regulations. A separate
-// regulations query next to it must be grounded in the user's own words, as
-// countries and power are: a model's (regulatory) fit or supply question alone
-// does not ask for the regulation records. This never adds a task.
-const regulationRecordsMentioned =
-  /法规|限值|排放标准|排放要求|\bregulations?\b|\blimits?\b|\bemission (?:standards?|requirements?)\b/iu;
+type HarnessTask = ConversationState["tasks"][number];
 
-/** True when a regulations query would only repeat what product_fit checks. */
-export function harnessRegulationsRedundant(
+// Composite evidence tasks already evaluate these records: product_fit checks
+// the applicable regulations; opportunity-score-v2 combines market potential,
+// product readiness and regulatory coverage; a sales brief carries the score,
+// markets and rule actions.
+const harnessTaskCoverage: Partial<
+  Record<HarnessTask, readonly HarnessTask[]>
+> = {
+  product_fit: ["regulations"],
+  opportunity_score: ["regulations", "market"],
+  sales_brief: ["regulations", "market", "opportunity_score"],
+};
+
+// A covered task next to them must be grounded in the user's own words, as
+// countries and power are: asking for a model's fit, a score or a brief does
+// not by itself ask for the records inside it. This never adds a task.
+const harnessTaskMentions: Partial<Record<HarnessTask, RegExp>> = {
+  regulations:
+    /法规|限值|排放标准|排放要求|\bregulations?\b|\blimits?\b|\bemission (?:standards?|requirements?)\b/iu,
+  market:
+    /市场(?!机会)|\bmarkets?\b(?!\s+opportunit)|销量|保有量|指标|\bmetrics?\b/iu,
+  opportunity_score: /评分|打分|机会分|\bscor(?:e|es|ing)\b/iu,
+};
+
+/** The composite task that already covers `task` this turn, unless the user asked for it. */
+export function harnessRedundantTaskCover(
+  task: string,
   tasks: readonly string[],
   text: string,
-): boolean {
+): string | null {
+  const mention = harnessTaskMentions[task as HarnessTask];
+  if (!mention || mention.test(text)) return null;
   return (
-    tasks.includes("product_fit") && !regulationRecordsMentioned.test(text)
+    tasks.find((other) =>
+      harnessTaskCoverage[other as HarnessTask]?.includes(task as HarnessTask),
+    ) ?? null
   );
 }
 
-/** This turn's tasks, without a regulations task the user never asked for. */
+/** This turn's tasks, without covered tasks the user never asked for. */
 export function harnessTurnTasks(
   tasks: ConversationState["tasks"],
   text: string,
 ): ConversationState["tasks"] {
-  return harnessRegulationsRedundant(tasks, text)
-    ? tasks.filter((task) => task !== "regulations")
-    : tasks;
+  return tasks.filter((task) => !harnessRedundantTaskCover(task, tasks, text));
 }
 
 /** Ground operands, not intent. The semantic model alone chooses add/remove/
@@ -860,7 +881,7 @@ export function catalogHarnessResponse(input: {
           system: `You are Diesel's read-only evidence assistant. Use act exactly once per step. One loop owns interpretation, context edits, queries and follow-up. No separate keyword router exists. Budget: 5 calls, no retries. Today ${input.today}.
 Working context (intent, not facts): ${JSON.stringify({ state, locale, recordIds, catalogQuery, sourceQuery, sourceCountryIso3, sourceScope, marketPeriod, marketScope })}.
 Interpret the CURRENT user request, including negations and "only/keep/remove/change". Keep unrelated prior filters. Ask ONE focused question for missing conditions, do not demand all fields for catalogue search or general discussion. Respond in the user's selected language, retaining explicit language changes. Do not write emails or execute external actions.
-Task definitions: original sources, 原文, 页码, section/page/document retrieval use ONLY evidence task knowledge with meaningful sourceQuery, never regulations as a substitute. A named model's fit, regulatory fit, readiness or supply question is product_fit ONLY: product_fit already evaluates the applicable regulations, so do not add regulations to explain it; add regulations only when the user separately asks for the regulation records or limits themselves. Never decide from a model code itself (for example an unfamiliar or placeholder-looking code) whether that model exists or fits: query product_fit and let the server decide; an unknown model is a verified result, not something to infer. When the user asks for several evidence tasks, list them in state.tasks and query them in the order the user named them. A general concept question or materials checklist uses state.tasks=[] and answer without evidence queries. Describing the evidence boundary does not require country or power. When a year/range is mentioned for market observations, copy the requested year expression into marketPeriodText; do not compute the end date yourself. Never drop a filter after a validation error. Query.limit is the user's requested candidate count (e.g. three means 3); retain it on subsequent filter edits. Do not ask users to pick three from ten when they asked you to list three.
+Task definitions: original sources, 原文, 页码, section/page/document retrieval use ONLY evidence task knowledge with meaningful sourceQuery, never regulations as a substitute. A named model's fit, regulatory fit, readiness or supply question is product_fit ONLY: product_fit already evaluates the applicable regulations, so do not add regulations to explain it; add regulations only when the user separately asks for the regulation records or limits themselves. Never decide from a model code itself (for example an unfamiliar or placeholder-looking code) whether that model exists or fits: query product_fit and let the server decide; an unknown model is a verified result, not something to infer. Likewise opportunity_score already includes market potential and regulatory coverage, and sales_brief includes the score, markets and rule actions: do not add regulations, market or opportunity_score queries to explain them unless the user separately asks; the server rejects such additions. When the user asks for several evidence tasks, list them in state.tasks and query them in the order the user named them. A general concept question or materials checklist uses state.tasks=[] and answer without evidence queries. Describing the evidence boundary does not require country or power. When a year/range is mentioned for market observations, copy the requested year expression into marketPeriodText; do not compute the end date yourself. Never drop a filter after a validation error. Query.limit is the user's requested candidate count (e.g. three means 3); retain it on subsequent filter edits. Do not ask users to pick three from ten when they asked you to list three.
 Each task owns its filters: source country/scope and market scope are separate from engine/regulatory working context. A source lookup sets countryIso3 and sourceScope to the country and application the user names for THAT lookup (e.g. "CHN non-road regulation text" -> CHN, non-road) and null only when it names none; do not filter an EU document by an unrelated earlier target country. Retain source-local filters only for follow-ups to the same source task. A new market task defaults to unscoped market data; do not copy engine scope automatically. Do not remove a market scope after an unsupported-filter error: ask the user instead. A materials checklist is general preparation, not a country profile or a regulatory query. Keep final guidance to 2–4 sentences (an explanation of returned facts up to 6) unless the user asks for a longer explanation.
 Use catalog to look up models in the FICTIONAL demo engine catalogue, compare models or select candidates. A catalogue-only request uses state.tasks=[]; do NOT mark it product_fit or knowledge. Search model or series prefixes literally (for example DEMO-H13); categories are truck, bus, construction, agriculture, generator-set, marine. Emission labels and declared citation codes are fictional spec-sheet declarations, never certification or approved products. Select a record by exact recordIds when the user chooses it. Do not silently turn catalogue power or category into regulatory query filters: ask the user to confirm them.
 Use feedback to look up published customer feedback for ONE model code the user wrote or a catalogue search returned (fictional demo examples on this site): counts by category, affected systems and recent items. A feedback-only request uses state.tasks=[]; never invent a model code, ask which model instead.
@@ -1113,15 +1134,14 @@ ${input.hasAttachments ? `The CURRENT request includes uploaded files. Their con
                       })),
                     });
                   }
-                  if (
-                    action.task === "regulations" &&
-                    harnessRegulationsRedundant(
-                      [...state.tasks, ...taskCountries.keys()],
-                      input.userText,
-                    )
-                  )
+                  const coveredBy = harnessRedundantTaskCover(
+                    action.task,
+                    [...state.tasks, ...taskCountries.keys()],
+                    input.userText,
+                  );
+                  if (coveredBy)
                     throw new Error(
-                      "product_fit already evaluates the applicable regulations, and the user did not ask for regulation records or limits. Do not query regulations; finish with the answer.",
+                      `${coveredBy} already evaluates ${action.task}, and the user did not ask for ${action.task} separately. Do not query it; finish with the answer.`,
                     );
                   if (
                     action.task === "knowledge" &&

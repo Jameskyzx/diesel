@@ -3,7 +3,9 @@ import { MockLanguageModelV4 } from "ai/test";
 import {
   catalogHarnessResponse,
   harnessEvidenceContract,
+  harnessEvidenceModelOutput,
   harnessNarrativeMayPublish,
+  type HarnessTurnSummary,
   resolveHarnessMarketPeriod,
   resolveHarnessMarketScope,
   validateHarnessState,
@@ -90,8 +92,10 @@ function request(
   text: string,
   previous: ReturnType<typeof verifyConversationReceipt> = null,
   signal = new AbortController().signal,
+  onTurnComplete?: (summary: HarnessTurnSummary) => void,
 ) {
   return catalogHarnessResponse({
+    onTurnComplete,
     model,
     tools: createSalesChatTools({
       auditRepository: { recordToolCall: async () => undefined },
@@ -805,6 +809,131 @@ describe(
       ).toEqual([["generateSalesBrief", "CHN"]]);
       expect(model.doGenerateCalls).toHaveLength(2);
       expect(body).toContain('"finishReason":"stop"');
+    });
+    describe("fact-checked explanation (ADR-280)", () => {
+      const state: ConversationState = {
+        ...empty,
+        tasks: ["regulations"],
+        countryIso3s: ["CHN"],
+        applicationScope: "non-road",
+        powerKw: 100,
+        asOf: "2026-08-13",
+      };
+      const text = "CHN non-road 100 kW regulations as of 2026-08-13";
+      const regulations = {
+        state,
+        locale: "en",
+        action: {
+          type: "evidence",
+          task: "regulations",
+          countryIso3: null,
+          sourceQuery: null,
+          marketPeriod: null,
+        },
+      };
+      const answer = (message: string) => ({
+        state,
+        locale: "en",
+        action: { type: "answer", message },
+      });
+      const correct =
+        "CHN currently applies DEMO-CHN-NR-A, in force since 2025-01-01, with NOX at 3.5 g/kWh and PM at 0.025 g/kWh. The adopted DEMO-CHN-NR-C-ADOPTED will take effect on 2030-01-01 with NOX at 1.5 g/kWh, so plan the engine's test evidence for it now.";
+      const note = "were checked against this turn's verified records";
+      async function run(actions: unknown[]) {
+        demoDatabase ??= await getDemoDatabase();
+        const model = modelFor(actions);
+        let summary: HarnessTurnSummary | undefined;
+        const body = await request(
+          model,
+          text,
+          null,
+          new AbortController().signal,
+          (value) => {
+            summary = value;
+          },
+        ).text();
+        return { model, body, summary };
+      }
+
+      it("shows the model the verified facts and publishes an exact restatement with the checked note", async () => {
+        const { model, body, summary } = await run([
+          regulations,
+          answer(correct),
+        ]);
+        const modelView = JSON.stringify(model.doGenerateCalls[1]?.prompt);
+        expect(modelView).toContain("DEMO-CHN-NR-A");
+        expect(modelView).toContain("copy values, dates, stage names");
+        expect(body).toContain("in force since 2025-01-01");
+        expect(body).toContain(note);
+        // The verified records still follow the explanation.
+        expect(body).toContain('"toolName":"compareRegulations"');
+        expect(summary).toMatchObject({
+          completed: true,
+          narrative: "verified",
+          narrativeRejections: 0,
+        });
+      });
+
+      it("returns a wrong fact to the model once and publishes only the corrected explanation", async () => {
+        const { model, body, summary } = await run([
+          regulations,
+          answer("CHN limits NOX to 0.5 g/kWh from 2027."),
+          answer(correct),
+        ]);
+        expect(model.doGenerateCalls).toHaveLength(3);
+        const retryView = JSON.stringify(model.doGenerateCalls[2]?.prompt);
+        expect(retryView).toContain("The fact check rejected this answer");
+        expect(retryView).toContain("0.5 g/kWh");
+        expect(body).not.toContain("0.5 g/kWh from 2027");
+        expect(body).toContain(note);
+        expect(summary).toMatchObject({
+          narrative: "verified",
+          narrativeRejections: 1,
+        });
+      });
+
+      it.each([
+        ["a wrong stage", "CHN already enforces Stage V."],
+        [
+          "an approval claim",
+          "DEMO-CHN-NR-A is met, so the engine is certified for CHN.",
+        ],
+        ["a wrong date", "The adopted rule takes effect on 2029-01-01."],
+      ])(
+        "falls back to the records when the rewrite still states %s",
+        async (_label, wrong) => {
+          const { model, body, summary } = await run([
+            regulations,
+            answer(wrong),
+            answer(wrong),
+          ]);
+          expect(model.doGenerateCalls).toHaveLength(3);
+          expect(body).not.toContain(wrong);
+          expect(body).not.toContain(note);
+          expect(body).toContain('"toolName":"compareRegulations"');
+          expect(body).toContain('"finishReason":"stop"');
+          expect(summary).toMatchObject({
+            completed: true,
+            narrative: "fallback",
+            narrativeRejections: 2,
+          });
+        },
+      );
+
+      it("withholds facts that would exceed the turn budget", async () => {
+        const { body } = await run([regulations, answer(correct)]);
+        const output = body
+          .split("\n")
+          .filter((l) => l.startsWith("data: {"))
+          .map((l) => JSON.parse(l.slice(6)))
+          .find((p) => p.type === "tool-output-available")?.output;
+        expect(harnessEvidenceModelOutput(output, true)).toHaveProperty(
+          "facts",
+        );
+        const tight = harnessEvidenceModelOutput(output, true, 512);
+        expect(tight).not.toHaveProperty("facts");
+        expect(tight.note).toContain("do not restate them");
+      });
     });
   },
 );

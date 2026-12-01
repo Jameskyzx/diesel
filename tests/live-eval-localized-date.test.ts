@@ -25,7 +25,7 @@ function dateAnchor(date: string) {
 
 describe("v13 localized calendar-date evidence", () => {
   it("versions the changed date contract without changing the 18 case identities", () => {
-    expect(SALES_CHAT_LIVE_EVAL_VERSION).toBe("sales-chat-live-v27");
+    expect(SALES_CHAT_LIVE_EVAL_VERSION).toBe("sales-chat-live-v28");
     expect(salesChatLiveCases).toHaveLength(18);
   });
 

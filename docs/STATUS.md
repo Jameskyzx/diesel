@@ -144,6 +144,8 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
   budget, and no safety-critical case failed. The committed report is the second run. Both
   ran locally on Node 24.22.1, not the pinned 22.22.3. Two runs on one model are not proof of
   stability, and the first run used 95% of the token budget.
+  - The current contract, `sales-chat-live-v28` with prompt `sales-chat-system-v15` (ADR-280,
+    fact-checked explanations, 240,000-token budget), has not had a paid run yet.
   - Earlier: 2026-10-18, prompt `v13`, 18/18 on an uncommitted worktree; before that 16/18
     (`v12`) and 7/18 (`v11`, stopped by the token budget). Details are in git history.
 - Production canary: scheduled every 6 hours via

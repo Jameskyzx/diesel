@@ -16,8 +16,11 @@ evidence tools executed and that the turn completes. The same file also replays 
 cases offline through `runLiveEvalCase()` (the live runner's own judging), with the demo model
 or, for the two-task case, a scripted action sequence. A failure there means the live contract,
 not the provider, is wrong. It also checks that every card line the live eval grounds on is
-visible in the rendered result card. It does not call a provider and is part of the normal
-Vitest suite and CI.
+visible in the rendered result card. Since `sales-chat-harness-v4` (ADR-280) each case also
+fixes whether its explanation was published as `verified` or `general`, the 18 replays must
+pass the fact check without a rewrite, and 8 deliberately wrong explanations (value,
+pollutant, year, date, stage, country, a certification claim, a "no limits" claim) must never
+reach the user. It does not call a provider and is part of the normal Vitest suite and CI.
 
 ## Live eval (paid)
 
@@ -33,16 +36,20 @@ an in-memory rate limiter, no SDK retries, the harness's own five-call / 1,500-t
 bound and a 90-second deadline per case. The required evidence is derived independently
 from the case's user text.
 
-The budget is 180,000 tokens, and a case starts only while 12,000 tokens remain. Usage is
+The budget is 240,000 tokens, and a case starts only while 12,000 tokens remain. Usage is
 known only after a call ends, so this is a post-call budget, not a provider billing cap. How
 it is derived: every harness step resends about 10.5k characters (system prompt about 4.4k,
 tool schema about 5.6k). The 2026-10-18 report calibrates this at about 3 characters per
 token, so a step is about 3.7k tokens. The 18 cases need at least 39 steps (16 × 2, the
-two-task case 3, the two-turn case 4), which is about 144k. About 33k is left for nine
-corrective steps; the 2026-10-18 run averaged about 0.6 extra steps per case. The harness
-returns only `{tool, status, evidenceSufficient, answered}` to the model, because its
-narrative may not state facts. Before this, evidence payloads added up to about 15k characters
-per step, and the same suite would have needed about 245k.
+two-task case 3, the two-turn case 4), which is about 144k; the 2026-11-10 v27 run used
+162k. Since v28 (ADR-280) each answered evidence result also returns its verified `facts`
+projection (searches excepted), at most 24 KB each, so the model can explain them. Measured
+offline on 2026-12-01, these add about 82 KB over the 18 cases, roughly 30–40k tokens.
+The rest covers corrective steps and fact-check rewrites.
+
+The report records each case's `narrative` (`verified`, `general`, `fallback`, ...) and
+`narrativeRejections`, and the summary counts them. A published explanation has always
+passed the server's fact check; `fallback` means it failed twice and was replaced.
 
 Each case is judged by `judgeLiveEvalCase()` in `src/domain/ai/live-eval.ts`:
 

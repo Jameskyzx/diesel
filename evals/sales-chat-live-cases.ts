@@ -24,7 +24,7 @@ const liveEvalToolNames = [
 const liveEvalLocales = ["en", "zh-CN"] as const satisfies readonly Locale[];
 const liveEvalToolNameSchema = z.enum(liveEvalToolNames);
 
-export const SALES_CHAT_LIVE_EVAL_VERSION = "sales-chat-live-v27";
+export const SALES_CHAT_LIVE_EVAL_VERSION = "sales-chat-live-v28";
 
 const queryTermGroupSchema = z
   .object({

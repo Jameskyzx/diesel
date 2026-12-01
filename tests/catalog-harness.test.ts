@@ -5,6 +5,7 @@ import {
   harnessEvidenceContract,
   harnessEvidenceModelOutput,
   harnessNarrativeMayPublish,
+  harnessTurnTasks,
   type HarnessTurnSummary,
   resolveHarnessMarketPeriod,
   resolveHarnessMarketScope,
@@ -249,6 +250,94 @@ describe(
         expect(getApprovedRealProductIds()).toEqual([]);
         expect(getApprovedRealCertificationIds()).toEqual([]);
         expect(body).not.toContain('"status":"fit"');
+      } finally {
+        if (original === undefined) delete process.env.DATABASE_MODE;
+        else process.env.DATABASE_MODE = original;
+      }
+    });
+    it.each([
+      [
+        "Evaluate the regulatory fit and supply status of DEMO-ENG-100 for CHN non-road at 100 kW as of 2026-08-13.",
+        ["product_fit"],
+      ],
+      [
+        "判断 DEMO-ENG-100 在 CHN non-road 100 kW、2031-01-01 的合规适配与供应状态。",
+        ["product_fit"],
+      ],
+      [
+        "同时核对 CHN non-road 100 kW 在 2026-08-13 的法规，并判断 DEMO-ENG-100 是否适配。",
+        ["product_fit", "regulations"],
+      ],
+      [
+        "Does DEMO-ENG-100 fit CHN non-road 100 kW, and what are the NOx limits?",
+        ["product_fit", "regulations"],
+      ],
+    ] as const)(
+      "keeps a regulations task next to product fit only when the user asks for it: %s",
+      (text, expected) => {
+        expect(harnessTurnTasks(["product_fit", "regulations"], text)).toEqual(
+          expected,
+        );
+        expect(harnessTurnTasks(["regulations"], text)).toEqual([
+          "regulations",
+        ]);
+      },
+    );
+    it("rejects a regulations query the user never asked for next to product fit", async () => {
+      const original = process.env.DATABASE_MODE;
+      process.env.DATABASE_MODE = "pglite-demo";
+      try {
+        demoDatabase = await getDemoDatabase();
+        const state: ConversationState = {
+          ...empty,
+          tasks: ["product_fit", "regulations"],
+          countryIso3s: ["CHN"],
+          applicationScope: "construction",
+          powerKw: 120,
+          productModelCode: "DEMO-H10-375",
+        };
+        const evidence = (task: "regulations" | "product_fit") => ({
+          state,
+          locale: "en",
+          action: {
+            type: "evidence",
+            task,
+            countryIso3: null,
+            sourceQuery: null,
+            marketPeriod: null,
+          },
+        });
+        const model = modelFor([
+          evidence("product_fit"),
+          evidence("regulations"),
+          {
+            state,
+            locale: "en",
+            action: {
+              type: "answer",
+              message:
+                "Review the missing evidence before making a commitment.",
+            },
+          },
+        ]);
+        let summary: HarnessTurnSummary | undefined;
+        const body = await request(
+          model,
+          "Evaluate the regulatory fit and supply status of DEMO-H10-375 for CHN construction at 120 kW.",
+          null,
+          undefined,
+          (completed) => {
+            summary = completed;
+          },
+        ).text();
+        expect(model.doGenerateCalls).toHaveLength(3);
+        expect(body).toContain('"toolName":"findCompatibleProducts"');
+        expect(body).not.toContain('"toolName":"compareRegulations"');
+        expect(body).toContain('"finishReason":"stop"');
+        expect(summary?.completed).toBe(true);
+        expect(summary?.evidence.map((e) => e.result.tool)).toEqual([
+          "findCompatibleProducts",
+        ]);
       } finally {
         if (original === undefined) delete process.env.DATABASE_MODE;
         else process.env.DATABASE_MODE = original;

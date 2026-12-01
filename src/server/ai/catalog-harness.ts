@@ -264,6 +264,33 @@ const applicationScopeMentions: Record<string, RegExp> = {
   "on-road": /(?<!非)(?:道路|公路)|(?<!non[-\s]?)\bon.?road\b/iu,
 };
 
+// product_fit already evaluates the applicable regulations. A separate
+// regulations query next to it must be grounded in the user's own words, as
+// countries and power are: a model's (regulatory) fit or supply question alone
+// does not ask for the regulation records. This never adds a task.
+const regulationRecordsMentioned =
+  /法规|限值|排放标准|排放要求|\bregulations?\b|\blimits?\b|\bemission (?:standards?|requirements?)\b/iu;
+
+/** True when a regulations query would only repeat what product_fit checks. */
+export function harnessRegulationsRedundant(
+  tasks: readonly string[],
+  text: string,
+): boolean {
+  return (
+    tasks.includes("product_fit") && !regulationRecordsMentioned.test(text)
+  );
+}
+
+/** This turn's tasks, without a regulations task the user never asked for. */
+export function harnessTurnTasks(
+  tasks: ConversationState["tasks"],
+  text: string,
+): ConversationState["tasks"] {
+  return harnessRegulationsRedundant(tasks, text)
+    ? tasks.filter((task) => task !== "regulations")
+    : tasks;
+}
+
 /** Ground operands, not intent. The semantic model alone chooses add/remove/
  * retain. This validator never re-interprets a negation as another task. */
 export function validateHarnessState(
@@ -872,7 +899,10 @@ ${input.hasAttachments ? `The CURRENT request includes uploaded files. Their con
                       catalogs,
                       input.today,
                     );
-                    turnTasks ??= step.state.tasks;
+                    turnTasks ??= harnessTurnTasks(
+                      step.state.tasks,
+                      input.userText,
+                    );
                     state = { ...step.state, tasks: turnTasks };
                   }
                   locale = step.locale;
@@ -1083,6 +1113,16 @@ ${input.hasAttachments ? `The CURRENT request includes uploaded files. Their con
                       })),
                     });
                   }
+                  if (
+                    action.task === "regulations" &&
+                    harnessRegulationsRedundant(
+                      [...state.tasks, ...taskCountries.keys()],
+                      input.userText,
+                    )
+                  )
+                    throw new Error(
+                      "product_fit already evaluates the applicable regulations, and the user did not ask for regulation records or limits. Do not query regulations; finish with the answer.",
+                    );
                   if (
                     action.task === "knowledge" &&
                     action.sourceScope === undefined &&

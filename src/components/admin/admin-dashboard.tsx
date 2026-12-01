@@ -27,6 +27,7 @@ import {
   FeedbackCapturePanel,
   type AdminJsonRequest,
 } from "@/components/admin/feedback-capture-panel";
+import { RegulationDraftPanel } from "@/components/admin/regulation-draft-panel";
 import { Button } from "@/components/ui/button";
 import {
   appendDocumentMetadata,
@@ -1191,6 +1192,12 @@ export function AdminDashboard({
                   currentPrincipal?.role === "reviewer" ||
                   currentPrincipal?.role === "admin"
                 }
+                request={adminJsonRequest}
+                runAction={runAction}
+              />
+              <RegulationDraftPanel
+                busy={busy}
+                fdeDemoMode={fdeDemoMode}
                 request={adminJsonRequest}
                 runAction={runAction}
               />

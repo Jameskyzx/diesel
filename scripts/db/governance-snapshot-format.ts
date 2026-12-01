@@ -546,7 +546,12 @@ const marketImportBatchRowSchema = z
     contentSha256: z.string().regex(/^[0-9a-f]{64}$/),
     createdAt: timestampSchema,
     createdBy: z.string(),
-    entityType: z.enum(["market_metric", "catalog_engine", "engine_feedback"]),
+    entityType: z.enum([
+      "market_metric",
+      "catalog_engine",
+      "engine_feedback",
+      "regulation",
+    ]),
     id: uuidSchema,
     invalidRows: z.number().int().nonnegative(),
     originalFilename: z.string(),
@@ -698,7 +703,7 @@ function reportDuplicateKeys(
 const governanceSnapshotSchema = z
   .object({
     exportedAt: timestampSchema,
-    formatVersion: z.literal(6),
+    formatVersion: z.literal(7),
     tableCounts: tableCountsSchema,
     tables: tablesSchema,
   })

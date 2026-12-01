@@ -1816,6 +1816,25 @@ flowchart LR
 - 市场 CSV 行始终代表新实体，不会按自然键隐式覆盖。发布若发现国家、指标、scope、
   期间和来源自然键已属于另一实体，则返回治理冲突并保持草稿 `reviewed`；修订或解归档
   必须使用既有实体 ID，数据库唯一索引继续作为并发下的最终保护。
+- AI 起草法规（ADR-282）：`POST /api/admin/regulation-drafts/extract`（editor 及以上）接收一份
+  官方文件（按字节判定，只收带文字层的 PDF 或 UTF-8 文本，≤ 8 MB、≤ 40 页、≤ 80,000 字；文本按换页符
+  分页）以及已有的辖区和 `data_sources` 记录。PDF 用 `unpdf` `extractText({ mergePages: false })`
+  逐页取文字，页码按上传文件计。模型在“未经核实的上传来源”边界内经唯一工具 `record_regulation`
+  （`toolChoice: "required"`、`maxRetries: 0`、120 秒）输出法规名称、状态、日期和限值，每个日期和
+  每条限值都带页码和逐字摘录；不写辖区、来源、核验时间和 Demo 标记。服务端
+  `src/domain/regulation-extraction/resolve-extraction.ts` 逐项核对：摘录在所注页码上、限值/功率/日期
+  写在摘录里（只写年份不算日期；限值起始日也可取已核对的法规日期）、污染物/单位/适用范围属于允许
+  代码、原文写的发布机关属于所选辖区；结果作为每项的 `issues[]`。预览存为
+  `market_import_batches`（`entity_type = regulation`），不写任何法规。确认路由
+  `/api/admin/regulation-drafts/batches/:batchId/confirm` 只接受批次创建者、只接受与识别时相同的
+  辖区和来源，按人工改动后的内容重算核对（改过的摘录记为未核对），以 `/api/admin/drafts` 同一
+  `governanceDraftCreateSchema` + `normalizeDraft` 生成 payload，并在确认事务内经 `createDraft` 同一写入
+  函数创建 v1 法规草稿和 `draft_created` 审计。`isDemo` 取辖区或来源任一为 Demo；每条限值的
+  `measurementBasis` 记录 `p.<页>, <表/条款>`；变更原因为
+  `AI-drafted from source <id>, pages …, confirmed by editor`，未通过的核对数一并写入。确认不审核、
+  不发布：草稿进入普通发布队列，按 ADR-037 由另一位 reviewer 审核和发布（没有客户反馈那样的同一人
+  发布例外）。离线演示（`PORTFOLIO_DEMO_MODE`）使用确定性规则模型，只允许 Demo 来源，并提供
+  明确标注的虚构示例文件。
 
 ## 12. 缓存与新鲜度
 

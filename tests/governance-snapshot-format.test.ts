@@ -26,7 +26,7 @@ function emptySnapshot() {
   };
   return {
     exportedAt: "2026-08-11T00:00:00.000Z",
-    formatVersion: 6,
+    formatVersion: 7,
     tableCounts: Object.fromEntries(
       Object.keys(tables).map((tableName) => [tableName, 0]),
     ),
@@ -349,17 +349,41 @@ describe("governance snapshot format", () => {
     expect(() => parseGovernanceSnapshot(snapshot)).toThrow();
   });
 
-  it("accepts the exact v6 table set and matching counts", () => {
-    expect(parseGovernanceSnapshot(emptySnapshot()).formatVersion).toBe(6);
+  it("accepts the exact v7 table set and matching counts", () => {
+    expect(parseGovernanceSnapshot(emptySnapshot()).formatVersion).toBe(7);
   });
 
-  it("fails closed on v4 and v5 files instead of restoring without newer tables", () => {
-    expect(() =>
-      parseGovernanceSnapshot({ ...emptySnapshot(), formatVersion: 4 }),
-    ).toThrow();
-    expect(() =>
-      parseGovernanceSnapshot({ ...emptySnapshot(), formatVersion: 5 }),
-    ).toThrow();
+  it("fails closed on v4, v5 and v6 files instead of restoring an older format", () => {
+    for (const formatVersion of [4, 5, 6]) {
+      expect(() =>
+        parseGovernanceSnapshot({ ...emptySnapshot(), formatVersion }),
+      ).toThrow();
+    }
+  });
+
+  it("accepts AI-drafted regulation preview batches (v7)", () => {
+    const snapshot = emptySnapshot();
+    snapshot.tables.market_import_batches.push({
+      committedAt: null,
+      confirmedBy: null,
+      contentSha256: "c".repeat(64),
+      createdAt: "2026-12-01T00:00:00.000Z",
+      createdBy: "editor@example.test",
+      entityType: "regulation",
+      id: "00000000-0000-4000-8000-000000000991",
+      invalidRows: 0,
+      originalFilename: "regulation.pdf",
+      previewRows: '[{"parsed":{"limits":[]},"rowNumber":1}]',
+      status: "previewed",
+      totalRows: 1,
+      validationErrors: "[]",
+      validRows: 1,
+    });
+    snapshot.tableCounts.market_import_batches = 1;
+    expect(
+      parseGovernanceSnapshot(snapshot).tables.market_import_batches[0]
+        ?.entityType,
+    ).toBe("regulation");
   });
 
   it("keeps catalogue engines inside the source closure", () => {

@@ -51,7 +51,7 @@ Migration `0004_admin_data_governance.sql` 新增三张表，并为可发布/可
 | 表/字段 | 约束与职责 |
 | --- | --- |
 | `data_governance_drafts` | `entity_type + entity_key + version` 唯一；保存 Zod 校验后的完整候选 payload、变更原因、创建/审核/发布人和时间，以及 `draft \| reviewed \| published` |
-| `market_import_batches` | 保存文件 hash、逐行预览、校验错误、统计与 `previewed \| committed \| rejected`；`entity_type`（Migration `0014`，默认 `market_metric`）区分市场 CSV 与目录 xlsx 批次；确认后只创建对应实体的草稿 |
+| `market_import_batches` | 保存文件 hash、逐行预览、校验错误、统计与 `previewed \| committed \| rejected`；`entity_type`（Migration `0014`，默认 `market_metric`）区分市场 CSV、目录 xlsx、客户反馈与 AI 起草法规（`regulation`，ADR-282）批次；确认后只创建对应实体的草稿 |
 | `data_change_logs` | 追加记录实体、动作、操作者邮箱/角色、原因、draft/batch 关联和 before/after JSON 快照 |
 | `documents.governance_status` | `draft \| reviewed \| published`；正式检索还要求 `processing_status = ready` |
 | `documents.reviewed_at` / `governance_published_at` | 文档审核与治理发布时间，不替代原始文档发布日期 |
@@ -426,7 +426,7 @@ aftertreatment, emission_label, declared_citation_codes, data_source_id, verifie
 
 `feedback_source_files` 记录批次的原始上传（文件名、类型、大小、SHA-256、存储路径），文件按内容哈希
 存于私有存储 `.data/<KNOWLEDGE_STORAGE_ROOT>/feedback/<sha256>/content`，只有后台编辑可读。`batch_id`
-有意不设外键，使治理恢复删除批次时文件记录仍保留。`engine_feedback` 属于治理快照 v6，
+有意不设外键，使治理恢复删除批次时文件记录仍保留。`engine_feedback` 自 v6 起属于治理快照（当前 v7），
 `feedback_source_files` 不在快照内，但两表都在代码发布的数据库指纹清单中。
 
 ## 8. Product-fit 与营销评分

@@ -82,7 +82,8 @@ async function getGovernanceDashboardRepository() {
   return createGovernanceDashboardRepository(getDatabase());
 }
 
-function normalizeDraft(input: GovernanceDraftCreate): {
+/** Assigns the entity id (and regulation limit ids) a new draft is stored under. */
+export function normalizeDraft(input: GovernanceDraftCreate): {
   entityKey: string;
   entityType: GovernedEntityType;
   payload: Record<string, unknown>;

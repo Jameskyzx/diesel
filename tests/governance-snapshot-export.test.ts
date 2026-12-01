@@ -61,7 +61,7 @@ const emptyTableCounts = {
 
 const emptySnapshot = {
   exportedAt: "2026-08-11T00:00:00.000Z",
-  formatVersion: 6,
+  formatVersion: 7,
   tableCounts: emptyTableCounts,
   tables: {
     catalog_engines: [],

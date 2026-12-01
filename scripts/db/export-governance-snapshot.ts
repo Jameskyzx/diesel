@@ -1422,7 +1422,7 @@ function prepareGovernanceSnapshot(acquired: AcquiredGovernanceSnapshotRows) {
     parseRawGovernanceJsonRows(acquired.rawJsonResult),
   );
   const snapshot = parseGovernanceSnapshot({
-    formatVersion: 6,
+    formatVersion: 7,
     exportedAt: new Date().toISOString(),
     tableCounts: createGovernanceTableCounts(tables),
     tables,

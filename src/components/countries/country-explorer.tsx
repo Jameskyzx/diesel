@@ -39,6 +39,8 @@ type ExplorerData =
     };
 
 type CountryExplorerProps = {
+  /** Server-rendered "Ask AI" links for the selected country's drawer. */
+  askAi?: ReactNode;
   initialCountryDetail?: CountryDetailResponse;
   initialCountryIso3?: string;
   initialCountryIndex: CountryDirectory;
@@ -165,6 +167,7 @@ const CountryDetailDrawer = dynamic(
 );
 
 export function CountryExplorer({
+  askAi,
   initialCountryDetail,
   initialCountryIso3,
   initialCountryIndex,
@@ -507,6 +510,7 @@ export function CountryExplorer({
 
       {selectedIso3 ? (
         <CountryDetailDrawer
+          askAi={askAi}
           cancelPendingProductEvaluation={cancelPendingProductEvaluation}
           countries={countries}
           consumeCountrySelectFocusRequest={

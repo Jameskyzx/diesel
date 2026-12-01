@@ -22,12 +22,14 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { LocaleToggle } from "@/components/i18n/locale-toggle";
 import { QueryContextForm } from "@/components/countries/query-context-form";
+import { buildChatHref } from "@/features/ai/chat-url-context";
 import { localizedCitationLocator } from "@/features/ai/citation-locator-copy";
 import {
   Drawer,
@@ -104,6 +106,7 @@ function ProductFitLoading() {
 }
 
 type CountryDetailDrawerProps = {
+  askAi?: ReactNode;
   cancelPendingProductEvaluation: () => void;
   countries: CountryMapSummary[];
   consumeCountrySelectFocusRequest: () => boolean;
@@ -129,35 +132,8 @@ const ProductFitPanel = dynamic(
   },
 );
 
-function buildChatHref({
-  countryIso3,
-  initialFilters,
-  responseAsOf,
-}: {
-  countryIso3: string;
-  initialFilters?: ProductFitInitialFilters;
-  responseAsOf: string;
-}): string {
-  const params = new URLSearchParams({
-    asOf: initialFilters?.asOf ?? responseAsOf,
-    countryIso3,
-  });
-
-  if (initialFilters?.applicationScope) {
-    params.set("applicationScope", initialFilters.applicationScope);
-  }
-  if (initialFilters?.powerKw !== undefined) {
-    params.set("powerKw", String(initialFilters.powerKw));
-  }
-
-  if (initialFilters?.productModelCode) {
-    params.set("productModelCode", initialFilters.productModelCode);
-  }
-
-  return `/chat?${params.toString()}`;
-}
-
 export function CountryDetailDrawer({
+  askAi,
   cancelPendingProductEvaluation,
   countries,
   consumeCountrySelectFocusRequest,
@@ -514,6 +490,7 @@ export function CountryDetailDrawer({
           {currentDetail.status === "ready" &&
           currentDetail.response.status === "available" ? (
             <CountryDetailContent
+              askAi={askAi}
               cancelPendingProductEvaluation={cancelPendingProductEvaluation}
               initialFilters={initialFilters}
               registerProductFitNavigationGuard={
@@ -535,11 +512,13 @@ export function CountryDetailDrawer({
 }
 
 function CountryDetailContent({
+  askAi,
   cancelPendingProductEvaluation,
   initialFilters,
   registerProductFitNavigationGuard,
   response,
 }: {
+  askAi?: ReactNode;
   cancelPendingProductEvaluation: () => void;
   initialFilters?: ProductFitInitialFilters;
   registerProductFitNavigationGuard: (
@@ -819,9 +798,9 @@ function CountryDetailContent({
         <a
           className={cn(buttonVariants(), "mt-3 w-full")}
           href={buildChatHref({
+            ...chatFilters,
+            asOf: chatFilters?.asOf ?? response.asOf,
             countryIso3: country.iso3,
-            initialFilters: chatFilters,
-            responseAsOf: response.asOf,
           })}
           onClick={(event) => {
             if (isUnmodifiedPrimaryClick(event)) {
@@ -833,6 +812,8 @@ function CountryDetailContent({
           {copy.chatAction}
         </a>
       </section>
+
+      {askAi}
 
       <RegulationSection
         emptyMessage={copy.futureRegulationsEmpty}

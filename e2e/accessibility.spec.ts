@@ -219,6 +219,7 @@ for (const route of [
   "/chat",
   "/map",
   "/countries/CHN?applicationScope=non-road&asOf=2026-01-20&powerKw=100&productModelCode=DEMO-ENG-100",
+  "/products/DEMO-H13-460",
 ] as const) {
   test(`${route} has no serious or critical accessibility violations`, async ({
     page,

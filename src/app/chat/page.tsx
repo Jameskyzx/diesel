@@ -7,8 +7,13 @@ import { SalesChat } from "@/components/ai/sales-chat";
 import { QueryContextForm } from "@/components/countries/query-context-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { LocaleRenderReceipt } from "@/components/i18n/locale-controller";
-import { parseChatUrlContext } from "@/features/ai/chat-url-context";
+import { contextStarters } from "@/features/ai/ask-ai-questions";
+import {
+  parseChatPrompt,
+  parseChatUrlContext,
+} from "@/features/ai/chat-url-context";
 import { initialPromptForContext } from "@/features/ai/chat-context-prompt";
+import { countryDirectoryDisplayIdentity } from "@/features/countries/directory-display";
 import {
   isServerAiConfigured,
   isServerMultimodalAiConfigured,
@@ -16,9 +21,10 @@ import {
 import { isPortfolioDemoMode } from "@/server/config/portfolio-demo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { formatCountryDisplayName } from "@/i18n/country-name";
 import { getDictionary } from "@/i18n/dictionaries";
 import { formatUtcDate } from "@/i18n/date";
-import { applicationScopeLabel } from "@/i18n/structured-labels";
+import { applicationScopeLabel, nameWithCode } from "@/i18n/structured-labels";
 import { getRequestLocale } from "@/i18n/server";
 import { getCountryDirectory } from "@/server/services/country-directory";
 
@@ -40,16 +46,32 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
   const copy = dictionary.chatPage;
   const demoMode = isPortfolioDemoMode();
   const params = await searchParams;
-  const preparedPrompt =
-    typeof params.prompt === "string" && params.prompt.length <= 2_000
-      ? params.prompt
-      : "";
+  const preparedPrompt = parseChatPrompt(params.prompt);
   const { canonicalQuery, context, needsRedirect } =
     parseChatUrlContext(params);
   if (needsRedirect) {
     redirect(canonicalQuery ? `/chat?${canonicalQuery}` : "/chat");
   }
-  const conversationStarters = [
+  const countryEntry = context.countryIso3
+    ? getCountryDirectory().find(({ iso3 }) => iso3 === context.countryIso3)
+    : undefined;
+  const countryLabel = countryEntry
+    ? nameWithCode(
+        formatCountryDisplayName(
+          countryDirectoryDisplayIdentity(countryEntry, undefined),
+          locale,
+        ),
+        countryEntry.iso3,
+        locale,
+      )
+    : (context.countryIso3 ?? null);
+  // A validated country or model gets its own starters; otherwise the
+  // generic (live or offline demo) starters stay unchanged.
+  const conversationStarters = contextStarters(
+    context,
+    countryLabel,
+    locale,
+  ) ?? [
     copy.starterCurrent,
     demoMode ? copy.starterDemoFit : copy.starterCompare,
     demoMode ? copy.starterDemoCompare : copy.starterMarket,

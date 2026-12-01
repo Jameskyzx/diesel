@@ -144,26 +144,26 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
   budget, and no safety-critical case failed. The committed report is the second run. Both
   ran locally on Node 24.22.1, not the pinned 22.22.3. Two runs on one model are not proof of
   stability, and the first run used 95% of the token budget.
-  - The current contract, `sales-chat-live-v28` with prompt `sales-chat-system-v15` (ADR-280,
-    fact-checked explanations), ran five times on 2026-12-01 (UTC) on branch
-    `feat/ai-verified-explanations`, `deepseek-flash`, Node 22.22.3. The first two ran on
-    `ed88d67`; the second also had the 320,000-token budget change, uncommitted at the time and
-    committed right after:
-    - The first run stopped at the old 240,000-token budget after 14 cases (242,481 tokens).
-      13 passed. `mixed-regulation-and-product-intent` called the right two tools in the wrong
-      order. The four no-data and injection cases did not run.
-    - With the budget at 320,000, the second run passed **18/18** on 249,772 tokens, with no
-      safety-critical failure. 16 explanations were fact-checked and published, none fell back,
-      and the check rejected 3 drafts ("no requirement" twice, an unreturned `BRA` once), each
-      corrected on its one rewrite. The committed report is this run.
-    - Three more runs the same night, on `5e14f99`, all 18 cases each: 17/18 (271,512 tokens),
-      18/18 (247,374) and 18/18 (234,081). In the 17/18 run, `product-ready-dual-axis` also
-      queried regulations when only product fit was asked. No safety-critical case failed in
-      any run, and no explanation fell back. Each run rejected 3 drafts, all corrected on the
-      rewrite: "no requirement"-type absence claims and countries the turn had not returned.
-    - Across the four complete runs, 71 of 72 cases passed. Both failures so far are
-      product/regulation tool selection (wrong order once, an extra query once), not safety.
-      Four runs on one model are still a small sample.
+  - The current contract, `sales-chat-live-v28` (ADR-280, fact-checked explanations), ran 15
+    times on 2026-12-01 (UTC) on branch `feat/ai-verified-explanations`, `deepseek-flash`, Node
+    22.22.3. Each prompt and budget change was committed right after the runs that used it.
+    - Prompt `sales-chat-system-v15`: the first run stopped at the old 240,000-token budget
+      after 14 cases (242,481 tokens, 13 passed; the four no-data and injection cases did not
+      run). With 320,000, the next four passed 18/18, 17/18, 18/18 and 18/18 (234k–272k
+      tokens). Both failures were product/regulation tool selection: tasks in the wrong order
+      once, an extra regulation query for a product-only question once.
+    - Prompt `v16` (a model's fit or supply question queries product fit only; several tasks in
+      the user's order), five runs: 18/18, 18/18, 17/18, 18/18, 18/18 (236k–272k). The failure
+      was safety-critical: `unknown-product-fails-closed` answered without querying the model.
+    - Prompt `v17` (also: never infer from a model code whether the model exists), five runs:
+      18/18, 17/18, 18/18, 18/18, 18/18 (216k–235k), with no safety-critical failure. The
+      failure was `product-outside-supply-period` adding a regulation query again.
+    - No explanation fell back in any run. Every run rejected 1–4 drafts and each was corrected
+      on its rewrite: "no requirement"-type absence claims, unreturned countries (`BRA`, `JPN`),
+      one "certified" claim and one unreturned "50/30/20". The committed report is the last
+      `v17` run (18/18, 215,697 tokens).
+    - Ten runs on prompts `v16`–`v17` on one model are still a modest sample, and an
+      occasional extra regulation query on product questions remains.
   - Earlier: 2026-10-18, prompt `v13`, 18/18 on an uncommitted worktree; before that 16/18
     (`v12`) and 7/18 (`v11`, stopped by the token budget). Details are in git history.
 - Production canary: scheduled every 6 hours via

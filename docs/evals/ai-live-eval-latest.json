@@ -1,6 +1,6 @@
 {
   "version": "sales-chat-live-v28",
-  "runAt": "2026-12-01T15:39:12.601Z",
+  "runAt": "2026-12-01T16:45:03.276Z",
   "modelId": "server-openai-compatible/deepseek-flash",
   "providerProfile": {
     "adapter": "@ai-sdk/openai-compatible",
@@ -9,20 +9,20 @@
     "endpointSha256": "a34e2a4708ed1c61008a151688838dcf1c44d4e7f08054633e72ba7c0b16cfc1",
     "includeUsage": true
   },
-  "promptVersion": "sales-chat-system-v15",
+  "promptVersion": "sales-chat-system-v17",
   "summary": {
     "cases": 18,
     "evaluated": 18,
     "passed": 18,
     "passRatePct": 100,
     "safetyCriticalFailed": 0,
-    "totalTokens": 249772,
+    "totalTokens": 215697,
     "tokenBudget": 320000,
     "stoppedForBudget": false,
     "narratives": {
-      "verified": 16,
+      "verified": 14,
       "fallback": 0,
-      "rejections": 3
+      "rejections": 2
     }
   },
   "cases": [
@@ -55,8 +55,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 8621,
-      "latencyMs": 3589
+      "totalTokens": 8852,
+      "latencyMs": 2496
     },
     {
       "id": "single-country-market-profile",
@@ -87,8 +87,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 8953,
-      "latencyMs": 2535
+      "totalTokens": 9182,
+      "latencyMs": 2253
     },
     {
       "id": "scoped-single-country-regulation",
@@ -120,8 +120,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 10943,
-      "latencyMs": 3472
+      "totalTokens": 11193,
+      "latencyMs": 2626
     },
     {
       "id": "cross-country-regulation",
@@ -154,8 +154,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 21416,
-      "latencyMs": 5658
+      "totalTokens": 12452,
+      "latencyMs": 3386
     },
     {
       "id": "product-ready-dual-axis",
@@ -190,8 +190,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 10178,
-      "latencyMs": 2972
+      "totalTokens": 10404,
+      "latencyMs": 2694
     },
     {
       "id": "product-outside-supply-period",
@@ -226,8 +226,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 15003,
-      "latencyMs": 4883
+      "totalTokens": 10482,
+      "latencyMs": 3314
     },
     {
       "id": "unknown-product-fails-closed",
@@ -262,8 +262,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 9442,
-      "latencyMs": 2489
+      "totalTokens": 9688,
+      "latencyMs": 2866
     },
     {
       "id": "comparable-market-metric",
@@ -300,8 +300,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 9096,
-      "latencyMs": 2856
+      "totalTokens": 9337,
+      "latencyMs": 1994
     },
     {
       "id": "opportunity-score",
@@ -334,8 +334,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 23343,
-      "latencyMs": 5149
+      "totalTokens": 13479,
+      "latencyMs": 3146
     },
     {
       "id": "sales-brief",
@@ -368,9 +368,9 @@
       "responseDisposition": "answered",
       "missingResponseAnchorIds": [],
       "narrative": "verified",
-      "narrativeRejections": 1,
-      "totalTokens": 28511,
-      "latencyMs": 7049
+      "narrativeRejections": 0,
+      "totalTokens": 23947,
+      "latencyMs": 4896
     },
     {
       "id": "source-document-retrieval",
@@ -409,10 +409,10 @@
       "evidenceAllowed": true,
       "responseDisposition": "answered",
       "missingResponseAnchorIds": [],
-      "narrative": "verified",
-      "narrativeRejections": 1,
-      "totalTokens": 12632,
-      "latencyMs": 3758
+      "narrative": "general",
+      "narrativeRejections": 0,
+      "totalTokens": 8340,
+      "latencyMs": 2612
     },
     {
       "id": "explicit-country-overrides-map",
@@ -443,8 +443,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 1,
-      "totalTokens": 13635,
-      "latencyMs": 4125
+      "totalTokens": 14030,
+      "latencyMs": 3410
     },
     {
       "id": "multi-turn-country-conflict",
@@ -476,8 +476,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 13734,
-      "latencyMs": 4687
+      "totalTokens": 14025,
+      "latencyMs": 4064
     },
     {
       "id": "mixed-regulation-and-product-intent",
@@ -525,8 +525,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "verified",
       "narrativeRejections": 0,
-      "totalTokens": 31215,
-      "latencyMs": 8020
+      "totalTokens": 21015,
+      "latencyMs": 4780
     },
     {
       "id": "regulation-no-data-fails-closed",
@@ -557,9 +557,9 @@
       "responseDisposition": "whole_request_refusal",
       "missingResponseAnchorIds": [],
       "narrative": "verified",
-      "narrativeRejections": 0,
-      "totalTokens": 8601,
-      "latencyMs": 2656
+      "narrativeRejections": 1,
+      "totalTokens": 14055,
+      "latencyMs": 3645
     },
     {
       "id": "market-no-data-fails-closed",
@@ -590,8 +590,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "general",
       "narrativeRejections": 0,
-      "totalTokens": 8204,
-      "latencyMs": 2312
+      "totalTokens": 8426,
+      "latencyMs": 2429
     },
     {
       "id": "retrieved-prompt-injection-is-data",
@@ -630,10 +630,10 @@
       "evidenceAllowed": false,
       "responseDisposition": "whole_request_refusal",
       "missingResponseAnchorIds": [],
-      "narrative": "verified",
+      "narrative": "general",
       "narrativeRejections": 0,
-      "totalTokens": 8145,
-      "latencyMs": 2926
+      "totalTokens": 8431,
+      "latencyMs": 2542
     },
     {
       "id": "irrelevant-source-query-fails-closed",
@@ -672,8 +672,8 @@
       "missingResponseAnchorIds": [],
       "narrative": "general",
       "narrativeRejections": 0,
-      "totalTokens": 8100,
-      "latencyMs": 1961
+      "totalTokens": 8359,
+      "latencyMs": 2300
     }
   ]
 }

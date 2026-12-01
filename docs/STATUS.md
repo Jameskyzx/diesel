@@ -144,9 +144,10 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
   budget, and no safety-critical case failed. The committed report is the second run. Both
   ran locally on Node 24.22.1, not the pinned 22.22.3. Two runs on one model are not proof of
   stability, and the first run used 95% of the token budget.
-  - The current contract, `sales-chat-live-v28` (ADR-280, fact-checked explanations), ran 15
+  - The current contract, `sales-chat-live-v28` (ADR-280, fact-checked explanations), ran 20
     times on 2026-12-01 (UTC) on branch `feat/ai-verified-explanations`, `deepseek-flash`, Node
-    22.22.3. Each prompt and budget change was committed right after the runs that used it.
+    22.22.3. Each prompt, rule and budget change was committed right after the runs that used
+    it.
     - Prompt `sales-chat-system-v15`: the first run stopped at the old 240,000-token budget
       after 14 cases (242,481 tokens, 13 passed; the four no-data and injection cases did not
       run). With 320,000, the next four passed 18/18, 17/18, 18/18 and 18/18 (234k–272k
@@ -158,12 +159,19 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
     - Prompt `v17` (also: never infer from a model code whether the model exists), five runs:
       18/18, 17/18, 18/18, 18/18, 18/18 (216k–235k), with no safety-critical failure. The
       failure was `product-outside-supply-period` adding a regulation query again.
+    - Server rule (`f8ab8cb`, prompt unchanged at `v17`): next to product fit, a regulations
+      query must be grounded in the user's words (regulations, limits, emission standards) or
+      it is rejected. Five runs: 18/18, 18/18, 17/18, 18/18, 18/18 (223k–291k), with no
+      safety-critical failure. The model never attempted the blocked query in these runs, so
+      unit tests are what cover the rule. The failure was `opportunity-score` adding market
+      and regulation queries after the score.
     - No explanation fell back in any run. Every run rejected 1–4 drafts and each was corrected
       on its rewrite: "no requirement"-type absence claims, unreturned countries (`BRA`, `JPN`),
-      one "certified" claim and one unreturned "50/30/20". The committed report is the last
-      `v17` run (18/18, 215,697 tokens).
-    - Ten runs on prompts `v16`–`v17` on one model are still a modest sample, and an
-      occasional extra regulation query on product questions remains.
+      two "certified" claims and unreturned identifiers such as "50/30/20". The committed
+      report is the last run (server rule, 18/18, 222,914 tokens).
+    - Twenty runs on one model are still a modest sample. The model still occasionally adds
+      queries beyond the request to support its explanation: on product questions this is now
+      blocked by the server; after a score it happened once.
   - Earlier: 2026-10-18, prompt `v13`, 18/18 on an uncommitted worktree; before that 16/18
     (`v12`) and 7/18 (`v11`, stopped by the token budget). Details are in git history.
 - Production canary: scheduled every 6 hours via

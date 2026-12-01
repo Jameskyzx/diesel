@@ -9,6 +9,7 @@ import {
 import {
   dateAppearsIn,
   jurisdictionMatches,
+  lowTextPages,
   numberAppearsIn,
   resolveRegulationExtraction,
 } from "@/domain/regulation-extraction/resolve-extraction";
@@ -199,6 +200,17 @@ describe("regulation extraction checks", () => {
       "date_not_in_quote",
     ]);
     expect(codes(result.limits[0]!.issues)).toEqual(["date_not_in_quote"]);
+  });
+
+  it("flags PDF pages with little readable text", () => {
+    const page = (characters: number) => " x\n".repeat(characters);
+    // Non-space characters per page of the official 40 CFR 1039.101 PDF,
+    // whose Table 1 is printed as an image on pages 2 and 3.
+    expect(lowTextPages([3169, 470, 290, 3872, 3145, 3448].map(page))).toEqual([
+      2, 3,
+    ]);
+    expect(lowTextPages([page(3000)])).toEqual([]);
+    expect(lowTextPages([page(3000), page(60)])).toEqual([2]);
   });
 
   it("keeps an unstated start date empty for the editor to fill", async () => {
@@ -468,6 +480,23 @@ describe("AI regulation drafts through governance", () => {
       "jurisdiction_not_stated",
     ]);
     expect(preview.isDemo).toBe(true);
+    // One-line test pages fall below the minimum, so both are flagged and the
+    // reviewer sees the warning in the change reason.
+    expect(preview.lowTextPages).toEqual([1, 2]);
+    const { confirmRegulationDraft } =
+      await import("@/server/services/regulation-extraction-service");
+    const { getGovernanceDashboard } =
+      await import("@/server/services/governance-service");
+    await confirmRegulationDraft(
+      { batchId: preview.batchId, request: confirmable(preview) },
+      editor,
+    );
+    const draft = (await getGovernanceDashboard(editor)).drafts.find((row) =>
+      row.changeReason.includes(preview.selection.dataSourceId),
+    );
+    expect(draft?.changeReason).toContain(
+      "; little readable text on page(s) 1, 2, check the original",
+    );
   });
 
   it("drafts, refuses self-approval and lets a different reviewer publish", async () => {

@@ -8,6 +8,7 @@ import {
   dateIssues,
   headerIssues,
   limitIssues,
+  lowTextPages,
   quoteKey,
   resolveRegulationExtraction,
   verifiedHeaderDates,
@@ -189,7 +190,9 @@ Call record_regulation exactly once.
 - regulation: canonicalName and citationCode exactly as written; nameEvidence quotes the line that contains them. jurisdictionMention is the issuing authority or country exactly as written.
 - status: proposed (draft or consultation), adopted (published, not yet in force), effective (in force) or superseded, only as the document states it.
 - A date is given only when its day, month and year are all written in its quote. A year or month alone is not a date: use null.
-- limits: one entry per pollutant, power band and application scope. limitValue is the number exactly as written, in decimal notation. Its quote must contain the value and the power bounds; include the date when the same sentence or caption states it. section names the table, article or annex.
+- limits: only emission limits that engines must meet (the standards). Do not record family emission limit (FEL) caps, credit, averaging or banking values, deterioration factors, useful-life figures or other numbers that are not emission limits.
+- One limit entry per pollutant, power band and application scope. limitValue is the number exactly as written, in decimal notation. Its quote must contain the value and the power bounds; include the date when the same sentence or caption states it.
+- section is the caption or heading of the table, article or annex exactly as written (its first 120 characters if longer), so a reviewer can see what kind of value it is.
 - Power bounds are kW as written. If the document states power only in other units, leave the bound null.
 - Use only the allowed codes for applicationScope, pollutantCode and unitCode.
 - If the document holds no regulation, return regulation null and no limits.
@@ -315,6 +318,11 @@ export async function extractRegulationDraft(
     {
       directory: getCountryDirectory(),
       jurisdiction,
+      // Text files have no images; only PDF pages can hide unreadable tables.
+      lowTextPages:
+        classifyRegulationDocument(input.document.bytes) === "pdf"
+          ? lowTextPages(pages)
+          : [],
       pages,
     },
     selection,
@@ -461,6 +469,9 @@ export async function confirmRegulationDraft(
   const changeReason = [
     `AI-drafted from source ${stored.selection.dataSourceId}, pages ${pages.join(", ")}, confirmed by editor`,
     checks.length ? `; ${checks.length} check(s) unresolved` : "",
+    stored.lowTextPages.length
+      ? `; little readable text on page(s) ${stored.lowTextPages.join(", ")}, check the original`
+      : "",
     request.note ? `. ${request.note}` : "",
   ]
     .join("")

@@ -499,6 +499,16 @@ export function RegulationDraftPanel({
               虚构演示数据 · DEMO ONLY
             </p>
           ) : null}
+          {preview.lowTextPages.length ? (
+            <p
+              className="rounded-lg border border-amber-500/60 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-100"
+              data-testid="regulation-low-text-pages"
+            >
+              第 {preview.lowTextPages.join("、")}{" "}
+              页可读文字很少，可能是图片或扫描的表格，AI
+              读不到。这些页上的限值不在本草稿里，请打开原文核对。
+            </p>
+          ) : null}
           {!header ? (
             <p>AI 没有在文件中找到法规，没有可保存的内容。</p>
           ) : (

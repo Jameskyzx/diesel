@@ -39,7 +39,32 @@ export type RegulationResolveContext = {
   pages: readonly string[];
   jurisdiction: SelectedJurisdiction;
   directory: readonly DirectoryCountry[];
+  /** PDF pages with little readable text, from `lowTextPages`. */
+  lowTextPages?: readonly number[];
 };
+
+/** Below this many non-space characters a PDF page is flagged regardless. */
+export const LOW_TEXT_MIN_CHARACTERS = 100;
+/** A PDF page with under this share of a typical page's text is flagged. */
+export const LOW_TEXT_MEDIAN_SHARE = 0.25;
+
+/**
+ * PDF pages whose readable text is far below the document's typical page.
+ * Tables printed as images, scanned pages and drawings leave such pages; the
+ * model cannot read them, so the editor and reviewer must check the original.
+ */
+export function lowTextPages(pages: readonly string[]): number[] {
+  const counts = pages.map((page) => page.replace(/\s+/gu, "").length);
+  const sorted = [...counts].sort((left, right) => left - right);
+  const median = sorted[Math.floor((sorted.length - 1) / 2)] ?? 0;
+  const threshold = Math.max(
+    LOW_TEXT_MIN_CHARACTERS,
+    median * LOW_TEXT_MEDIAN_SHARE,
+  );
+  return counts.flatMap((count, index) =>
+    count < threshold ? [index + 1] : [],
+  );
+}
 
 const issue = (
   code: RegulationExtractionIssue["code"],
@@ -493,6 +518,7 @@ export function resolveRegulationExtraction(
   return {
     isDemo,
     limits,
+    lowTextPages: [...(context.lowTextPages ?? [])],
     pageCount: context.pages.length,
     regulation,
     selection,

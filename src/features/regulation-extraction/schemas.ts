@@ -138,7 +138,9 @@ const extractionLimitSchema = z
       .min(1)
       .max(120)
       .nullable()
-      .describe("Table, article or annex holding the limit, e.g. Table 1."),
+      .describe(
+        "Caption of the table, article or annex holding the limit, as written.",
+      ),
     quote: quoteSchema,
   })
   .strict();
@@ -270,6 +272,11 @@ export const regulationExtractionResultSchema = z
     pageCount: z.number().int().positive(),
     regulation: regulationDraftHeaderSchema.nullable(),
     limits: z.array(regulationDraftLimitItemSchema),
+    /** PDF pages with little readable text: likely images or scans. */
+    lowTextPages: z
+      .array(pageSchema)
+      .max(MAX_REGULATION_SOURCE_PAGES)
+      .default([]),
   })
   .strict();
 export type RegulationExtractionResult = z.infer<

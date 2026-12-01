@@ -256,7 +256,7 @@ export function FeedbackList({
               {feedbackLabel(feedbackSystemLabels, record.system, locale)}
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 ${record.severity === "high" || record.severity === "safety" ? "bg-destructive/10 text-destructive" : "bg-muted"}`}
+              className={`rounded-full px-2 py-0.5 ${record.severity === "high" || record.severity === "safety" ? "bg-destructive/10 text-red-800 dark:text-red-300" : "bg-muted"}`}
             >
               {zh ? "严重程度：" : "Severity: "}
               {feedbackLabel(feedbackSeverityLabels, record.severity, locale)}

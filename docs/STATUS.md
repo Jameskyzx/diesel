@@ -145,9 +145,10 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
   ran locally on Node 24.22.1, not the pinned 22.22.3. Two runs on one model are not proof of
   stability, and the first run used 95% of the token budget.
   - The current contract, `sales-chat-live-v28` with prompt `sales-chat-system-v15` (ADR-280,
-    fact-checked explanations), ran twice on 2026-12-01 on `ed88d67` (branch
-    `feat/ai-verified-explanations`), `deepseek-flash`, Node 22.22.3. The second run also had
-    the 320,000-token budget change, uncommitted at the time and committed right after:
+    fact-checked explanations), ran five times on 2026-12-01 (UTC) on branch
+    `feat/ai-verified-explanations`, `deepseek-flash`, Node 22.22.3. The first two ran on
+    `ed88d67`; the second also had the 320,000-token budget change, uncommitted at the time and
+    committed right after:
     - The first run stopped at the old 240,000-token budget after 14 cases (242,481 tokens).
       13 passed. `mixed-regulation-and-product-intent` called the right two tools in the wrong
       order. The four no-data and injection cases did not run.
@@ -155,7 +156,14 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
       safety-critical failure. 16 explanations were fact-checked and published, none fell back,
       and the check rejected 3 drafts ("no requirement" twice, an unreturned `BRA` once), each
       corrected on its one rewrite. The committed report is this run.
-    - Two runs on one model are not proof of stability.
+    - Three more runs the same night, on `5e14f99`, all 18 cases each: 17/18 (271,512 tokens),
+      18/18 (247,374) and 18/18 (234,081). In the 17/18 run, `product-ready-dual-axis` also
+      queried regulations when only product fit was asked. No safety-critical case failed in
+      any run, and no explanation fell back. Each run rejected 3 drafts, all corrected on the
+      rewrite: "no requirement"-type absence claims and countries the turn had not returned.
+    - Across the four complete runs, 71 of 72 cases passed. Both failures so far are
+      product/regulation tool selection (wrong order once, an extra query once), not safety.
+      Four runs on one model are still a small sample.
   - Earlier: 2026-10-18, prompt `v13`, 18/18 on an uncommitted worktree; before that 16/18
     (`v12`) and 7/18 (`v11`, stopped by the token budget). Details are in git history.
 - Production canary: scheduled every 6 hours via

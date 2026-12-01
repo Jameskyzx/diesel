@@ -1198,6 +1198,7 @@ export function AdminDashboard({
               <RegulationDraftPanel
                 busy={busy}
                 fdeDemoMode={fdeDemoMode}
+                principal={currentPrincipal}
                 request={adminJsonRequest}
                 runAction={runAction}
               />

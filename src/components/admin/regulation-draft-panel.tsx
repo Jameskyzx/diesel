@@ -210,15 +210,18 @@ function StatusBadge({ issues }: { issues: number }) {
 export function RegulationDraftPanel({
   busy,
   fdeDemoMode,
+  principal,
   request,
   runAction,
 }: {
   busy: boolean;
   fdeDemoMode: boolean;
+  principal: AdminPrincipal;
   request: AdminJsonRequest;
   runAction: ActionRunner;
 }) {
   const [options, setOptions] = useState<RegulationDraftOptions | null>(null);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
   const [jurisdictionId, setJurisdictionId] = useState("");
   const [dataSourceId, setDataSourceId] = useState("");
   const [preview, setPreview] = useState<RegulationExtractionPreview | null>(
@@ -229,25 +232,37 @@ export function RegulationDraftPanel({
   const [limitsUnavailable, setLimitsUnavailable] = useState(false);
   const [note, setNote] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const optionsRequested = useRef(false);
+  const optionLabel = options
+    ? "请选择"
+    : optionsError
+      ? "加载失败"
+      : "正在加载…";
 
+  // A plain read, not runAction: an action reloads the dashboard, and a reload
+  // at mount remounts the workspace when the principal changes, in a loop.
+  const { email, role } = principal;
   useEffect(() => {
-    if (optionsRequested.current) return;
-    optionsRequested.current = true;
-    void runAction(
-      (principal) =>
-        request(
-          principal,
-          "/api/admin/regulation-drafts/options",
-          { method: "GET" },
-          regulationDraftOptionsSchema,
-        ),
-      undefined,
+    let current = true;
+    request(
+      { email, role },
+      "/api/admin/regulation-drafts/options",
+      { method: "GET" },
+      regulationDraftOptionsSchema,
+    ).then(
       (parsed) => {
-        setOptions(parsed);
+        if (current) setOptions(parsed);
+      },
+      (error: unknown) => {
+        if (current)
+          setOptionsError(
+            error instanceof Error ? error.message : "请求失败，请刷新页面。",
+          );
       },
     );
-  }, [request, runAction]);
+    return () => {
+      current = false;
+    };
+  }, [email, request, role]);
 
   // Quotes the server found on their cited page; an edited quote is unverified.
   const verified = useMemo(() => {
@@ -413,6 +428,11 @@ export function RegulationDraftPanel({
       </div>
 
       <form className="space-y-3" onSubmit={submitFile}>
+        {optionsError ? (
+          <p className="text-xs text-destructive">
+            辖区和来源加载失败：{optionsError}
+          </p>
+        ) : null}
         <label className="block text-xs font-semibold text-muted-foreground">
           司法辖区
           <select
@@ -423,7 +443,7 @@ export function RegulationDraftPanel({
             value={jurisdictionId}
             onChange={(event) => setJurisdictionId(event.target.value)}
           >
-            <option value="">{options ? "请选择" : "正在加载…"}</option>
+            <option value="">{optionLabel}</option>
             {options?.jurisdictions.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}
@@ -442,7 +462,7 @@ export function RegulationDraftPanel({
             value={dataSourceId}
             onChange={(event) => setDataSourceId(event.target.value)}
           >
-            <option value="">{options ? "请选择" : "正在加载…"}</option>
+            <option value="">{optionLabel}</option>
             {options?.sources.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}

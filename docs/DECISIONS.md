@@ -6871,7 +6871,9 @@
     生成的事实段落、缺口说明与结果卡片。附件轮次沿用原附件守卫。
   - `HarnessTurnSummary` 新增 `narrative`（verified/general/fallback/attachment/incomplete）
     与 `narrativeRejections`，写入日志与实时评测报告。提示词升为 `sales-chat-system-v15`；
-    离线 Demo 模型改为输出能通过核对的讲解（产品适配仍只给一般说明）。实时评测升为
+    离线 Demo 模型改为输出能通过核对的讲解（产品适配仍只给一般说明）。2026-12-02 提示词
+    升为 v16：问型号适配、法规适配或供应状态时只查 product_fit，不另查法规来做讲解；
+    多项查询按用户提到的顺序进行（v15 的付费运行中两次出现多查和顺序颠倒）。实时评测升为
     `sales-chat-live-v28`，预算 320,000 token；离线评测升为 `sales-chat-harness-v4`。
 - 理由：ADR-275 之后回答读起来像查询回执：模型看不到结果，只能说“请看卡片”。事实正确性
   可以由服务端判定，不必靠不让模型说话来保证；把模型的复述限制在本轮已核实记录之内、逐项

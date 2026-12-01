@@ -144,7 +144,7 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
   budget, and no safety-critical case failed. The committed report is the second run. Both
   ran locally on Node 24.22.1, not the pinned 22.22.3. Two runs on one model are not proof of
   stability, and the first run used 95% of the token budget.
-  - The current contract, `sales-chat-live-v28` (ADR-280, fact-checked explanations), ran 20
+  - The current contract, `sales-chat-live-v28` (ADR-280, fact-checked explanations), ran 25
     times on 2026-12-01 (UTC) on branch `feat/ai-verified-explanations`, `deepseek-flash`, Node
     22.22.3. Each prompt, rule and budget change was committed right after the runs that used
     it.
@@ -165,13 +165,17 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
       safety-critical failure. The model never attempted the blocked query in these runs, so
       unit tests are what cover the rule. The failure was `opportunity-score` adding market
       and regulation queries after the score.
+    - Broader rule and prompt `v18` (`fc4e488`): opportunity scores and sales briefs are
+      covered the same way (a score already includes market and regulatory coverage; a brief
+      includes the score, markets and rule actions). Five runs: **18/18 every time**
+      (222k–261k), with no safety-critical failure. The model never attempted a blocked query.
     - No explanation fell back in any run. Every run rejected 1–4 drafts and each was corrected
       on its rewrite: "no requirement"-type absence claims, unreturned countries (`BRA`, `JPN`),
       two "certified" claims and unreturned identifiers such as "50/30/20". The committed
-      report is the last run (server rule, 18/18, 222,914 tokens).
-    - Twenty runs on one model are still a modest sample. The model still occasionally adds
-      queries beyond the request to support its explanation: on product questions this is now
-      blocked by the server; after a score it happened once.
+      report is the last run (prompt `v18`, 18/18, 261,006 tokens).
+    - Twenty-five runs on one model are still a modest sample. Extra queries beyond the
+      request, the remaining failure type before `v18`, are now rejected by the server for
+      product fit, scores and briefs.
   - Earlier: 2026-10-18, prompt `v13`, 18/18 on an uncommitted worktree; before that 16/18
     (`v12`) and 7/18 (`v11`, stopped by the token budget). Details are in git history.
 - Production canary: scheduled every 6 hours via

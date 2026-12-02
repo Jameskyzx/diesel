@@ -107,7 +107,7 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
   17:39–19:27 UTC, exit 0, host `COMMITTED` / `PUBLISH_FINALIZED`, no recovery marker): the
   release queue now covers all 178 directory countries (ADR-279). This closes the 11-29 gap.
   - It started after a read-only link check showed four fast probes in a row (300–470 KB/s
-    for 500 limit rows). The link stayed bursty between about 20 and 460 KB/s that night.
+    for 500 change-log rows). The link stayed bursty between about 20 and 460 KB/s that night.
   - All 178 countries passed their focused acceptance checks. The catalogue kept its 24
     models unchanged and the 14 demo feedback records were kept.
   - Readback: `/api/countries` lists 178 countries, 158 verified and 20 stale (ARE, ATF, BRN,

@@ -9,8 +9,8 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 ## Production / 线上
 
 - Public read-only demo: <https://diesel.jamesky.site>.
-- Last operator readback: 2026-11-29T19:55+00:00, `/api/health` `status=ok`, release
-  `d219c077846cbf6493701265820faa65e3a4a7e6`. This is an operator observation, not a
+- Last operator readback: 2026-12-01T19:28+00:00, `/api/health` `status=ok`, release
+  `0158edd851cb4eebe62221e9adad3a726ff23fea`. This is an operator observation, not a
   continuously verified claim.
 - Release 2026-10-24 (full governance release, durable operation `11a8fcdb`, completed
   12:40 UTC, exit 0, host `COMMITTED` / `PUBLISH_FINALIZED`): customer feedback capture
@@ -103,6 +103,24 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
     completes the chat-admission acceptance in
     [PRODUCTION_CLOSEOUT.md](PRODUCTION_CLOSEOUT.md) for this release; it is not an
     availability guarantee.
+- Release 2026-12-01 (full governance release `0158edd8`, durable operation `84a9bed8`,
+  17:39–19:27 UTC, exit 0, host `COMMITTED` / `PUBLISH_FINALIZED`, no recovery marker): the
+  release queue now covers all 178 directory countries (ADR-279). This closes the 11-29 gap.
+  - It started after a read-only link check showed four fast probes in a row (300–470 KB/s
+    for 500 limit rows). The link stayed bursty between about 20 and 460 KB/s that night.
+  - All 178 countries passed their focused acceptance checks. The catalogue kept its 24
+    models unchanged and the 14 demo feedback records were kept.
+  - Readback: `/api/countries` lists 178 countries, 158 verified and 20 stale (ARE, ATF, BRN,
+    CIV, CMR, DOM, ETH, HND, IDN, ISR, JOR, LKA, MKD, MNE, NIC, PNG, SLV, TGO, UKR, YEM).
+  - PER now returns Euro IV (D.S. 010-2017-MINAM as amended by D.S. 029-2021-MINAM) as
+    effective, and Euro VI/A as adopted with no effective date. ISL's Reglugerð 377/2013 ends
+    on 2029-05-29.
+  - Operator acceptance, 19:29–19:31 UTC: `verify-release.sh` against the public origin
+    passed. The provider canary passed all seven checks, and its real AI chat returned 200
+    in 7.6 s. `e2e-live/chat-starters.spec.ts` then ran all six real starters (three each in
+    Chinese and English) with no retries: 6/6 passed. This completes the chat-admission
+    acceptance in [PRODUCTION_CLOSEOUT.md](PRODUCTION_CLOSEOUT.md) for this release; it is
+    not an availability guarantee.
 - Deployment and rollback follow [DEPLOYMENT.md](DEPLOYMENT.md). After each release, update
   the block below; the production canary compares it with `/api/health` and also accepts the
   exact master commit it checked out, so the window before this record merges does not fail.
@@ -111,9 +129,9 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 ```json
 {
   "publicRuntime": {
-    "observedAt": "2026-11-29T19:55+00:00",
+    "observedAt": "2026-12-01T19:28+00:00",
     "status": "ok",
-    "version": "d219c077846cbf6493701265820faa65e3a4a7e6"
+    "version": "0158edd851cb4eebe62221e9adad3a726ff23fea"
   }
 }
 ```

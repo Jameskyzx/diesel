@@ -140,6 +140,27 @@ must not be described as package provenance or signature verification. pnpm's
 offline flag also does not prove that arbitrary test subprocesses cannot use
 the network.
 
+## 2026-12-01 cross-spawn advisory remediation
+
+`pnpm audit:security` failed on every open pull request after the critical
+advisory [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+was published 2026-12-01 (`cross-spawn >=7.0.0 <7.1.0`, command injection on
+Windows when spawning batch files). The lockfile resolved `cross-spawn@7.0.6`
+through `@ai-sdk/mcp@2.0.104` (production, via `@ai-sdk/react`) and
+`eslint@9.39.5` (development). Both declare `^7.0.6`, so the lockfile moves to
+`7.1.2` (published 2026-11-29) with no override: `7.1.1` also fixes the
+follow-up Windows advisory GHSA-w3gc-668g-rf8f that `7.1.0` left open, and
+`7.1.2` fixes a `7.1.0` regression in how batch files found in `PATH` see their
+own directory. Its dependencies (`which`, `path-key`, `shebang-command`) and
+their locked versions are unchanged, and no other lockfile entry changes.
+`pnpm-workspace.yaml` is untouched, so the install-boundary guard hash stays
+the same. The post-update audit reports no high or critical rows; the exception
+register stays empty. This is not evidence of a production deployment.
+
+2026-12-01：cross-spawn 在 Windows 上启动批处理文件时可被注入命令（严重级），
+锁文件从 7.0.6 升到 7.1.2，同时避开 7.1.0 之后补发的另一项 Windows 问题；
+不新增覆盖规则或风险豁免；尚未发布到生产。
+
 ## 2026-10-24 postal-mime and undici advisory remediation
 
 `pnpm audit:security` failed on PR #119 after two high advisories published

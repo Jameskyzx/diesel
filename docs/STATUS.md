@@ -9,8 +9,8 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 ## Production / 线上
 
 - Public read-only demo: <https://diesel.jamesky.site>.
-- Last operator readback: 2026-11-29T19:55+00:00, `/api/health` `status=ok`, release
-  `d219c077846cbf6493701265820faa65e3a4a7e6`. This is an operator observation, not a
+- Last operator readback: 2026-12-01T19:28+00:00, `/api/health` `status=ok`, release
+  `0158edd851cb4eebe62221e9adad3a726ff23fea`. This is an operator observation, not a
   continuously verified claim.
 - Release 2026-10-24 (full governance release, durable operation `11a8fcdb`, completed
   12:40 UTC, exit 0, host `COMMITTED` / `PUBLISH_FINALIZED`): customer feedback capture
@@ -103,6 +103,24 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
     completes the chat-admission acceptance in
     [PRODUCTION_CLOSEOUT.md](PRODUCTION_CLOSEOUT.md) for this release; it is not an
     availability guarantee.
+- Release 2026-12-01 (full governance release `0158edd8`, durable operation `84a9bed8`,
+  17:39–19:27 UTC, exit 0, host `COMMITTED` / `PUBLISH_FINALIZED`, no recovery marker): the
+  release queue now covers all 178 directory countries (ADR-279). This closes the 11-29 gap.
+  - It started after a read-only link check showed four fast probes in a row (300–470 KB/s
+    for 500 change-log rows). The link stayed bursty between about 20 and 460 KB/s that night.
+  - All 178 countries passed their focused acceptance checks. The catalogue kept its 24
+    models unchanged and the 14 demo feedback records were kept.
+  - Readback: `/api/countries` lists 178 countries, 158 verified and 20 stale (ARE, ATF, BRN,
+    CIV, CMR, DOM, ETH, HND, IDN, ISR, JOR, LKA, MKD, MNE, NIC, PNG, SLV, TGO, UKR, YEM).
+  - PER now returns Euro IV (D.S. 010-2017-MINAM as amended by D.S. 029-2021-MINAM) as
+    effective, and Euro VI/A as adopted with no effective date. ISL's Reglugerð 377/2013 ends
+    on 2029-05-29.
+  - Operator acceptance, 19:29–19:31 UTC: `verify-release.sh` against the public origin
+    passed. The provider canary passed all seven checks, and its real AI chat returned 200
+    in 7.6 s. `e2e-live/chat-starters.spec.ts` then ran all six real starters (three each in
+    Chinese and English) with no retries: 6/6 passed. This completes the chat-admission
+    acceptance in [PRODUCTION_CLOSEOUT.md](PRODUCTION_CLOSEOUT.md) for this release; it is
+    not an availability guarantee.
 - Deployment and rollback follow [DEPLOYMENT.md](DEPLOYMENT.md). After each release, update
   the block below; the production canary compares it with `/api/health` and also accepts the
   exact master commit it checked out, so the window before this record merges does not fail.
@@ -111,9 +129,9 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 ```json
 {
   "publicRuntime": {
-    "observedAt": "2026-11-29T19:55+00:00",
+    "observedAt": "2026-12-01T19:28+00:00",
     "status": "ok",
-    "version": "d219c077846cbf6493701265820faa65e3a4a7e6"
+    "version": "0158edd851cb4eebe62221e9adad3a726ff23fea"
   }
 }
 ```
@@ -144,6 +162,38 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
   budget, and no safety-critical case failed. The committed report is the second run. Both
   ran locally on Node 24.22.1, not the pinned 22.22.3. Two runs on one model are not proof of
   stability, and the first run used 95% of the token budget.
+  - The current contract, `sales-chat-live-v28` (ADR-280, fact-checked explanations), ran 25
+    times on 2026-12-01 (UTC) on branch `feat/ai-verified-explanations`, `deepseek-flash`, Node
+    22.22.3. Each prompt, rule and budget change was committed right after the runs that used
+    it.
+    - Prompt `sales-chat-system-v15`: the first run stopped at the old 240,000-token budget
+      after 14 cases (242,481 tokens, 13 passed; the four no-data and injection cases did not
+      run). With 320,000, the next four passed 18/18, 17/18, 18/18 and 18/18 (234k–272k
+      tokens). Both failures were product/regulation tool selection: tasks in the wrong order
+      once, an extra regulation query for a product-only question once.
+    - Prompt `v16` (a model's fit or supply question queries product fit only; several tasks in
+      the user's order), five runs: 18/18, 18/18, 17/18, 18/18, 18/18 (236k–272k). The failure
+      was safety-critical: `unknown-product-fails-closed` answered without querying the model.
+    - Prompt `v17` (also: never infer from a model code whether the model exists), five runs:
+      18/18, 17/18, 18/18, 18/18, 18/18 (216k–235k), with no safety-critical failure. The
+      failure was `product-outside-supply-period` adding a regulation query again.
+    - Server rule (`f8ab8cb`, prompt unchanged at `v17`): next to product fit, a regulations
+      query must be grounded in the user's words (regulations, limits, emission standards) or
+      it is rejected. Five runs: 18/18, 18/18, 17/18, 18/18, 18/18 (223k–291k), with no
+      safety-critical failure. The model never attempted the blocked query in these runs, so
+      unit tests are what cover the rule. The failure was `opportunity-score` adding market
+      and regulation queries after the score.
+    - Broader rule and prompt `v18` (`fc4e488`): opportunity scores and sales briefs are
+      covered the same way (a score already includes market and regulatory coverage; a brief
+      includes the score, markets and rule actions). Five runs: **18/18 every time**
+      (222k–261k), with no safety-critical failure. The model never attempted a blocked query.
+    - No explanation fell back in any run. Every run rejected 1–4 drafts and each was corrected
+      on its rewrite: "no requirement"-type absence claims, unreturned countries (`BRA`, `JPN`),
+      two "certified" claims and unreturned identifiers such as "50/30/20". The committed
+      report is the last run (prompt `v18`, 18/18, 261,006 tokens).
+    - Twenty-five runs on one model are still a modest sample. Extra queries beyond the
+      request, the remaining failure type before `v18`, are now rejected by the server for
+      product fit, scores and briefs.
   - Earlier: 2026-10-18, prompt `v13`, 18/18 on an uncommitted worktree; before that 16/18
     (`v12`) and 7/18 (`v11`, stopped by the token budget). Details are in git history.
 - Production canary: scheduled every 6 hours via

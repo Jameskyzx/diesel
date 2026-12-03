@@ -159,9 +159,13 @@ public write API or new dependency is introduced.
 
 General concepts and their follow-up explanations need no country/power query.
 They are not a channel for jurisdiction/product-specific conclusions. Version 2
-renders factual summaries from validated tool results; model-authored guidance
-is separately screened and unsafe guidance is replaced with a bounded next step.
-This screening is not a proof of arbitrary natural-language claims. Independent
+answers in three parts: the model's explanation, the server's factual summaries
+from validated tool results, then gaps and cards. The explanation may restate this
+turn's verified countries, stages, statuses, dates and values; the server checks
+each one against the full results (ADR-280). A checked explanation carries a
+visible note saying so; one that fails twice is dropped and replaced with a bounded
+next step. Approval, certification and compliance claims and links are always
+rejected. The check covers these fact types, not arbitrary natural-language claims. Independent
 no-data results do not erase successful fact cards; interrupted turns are marked
 incomplete and cannot replace the last confirmed working context.
 

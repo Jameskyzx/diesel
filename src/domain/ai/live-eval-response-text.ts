@@ -548,7 +548,7 @@ function assertionContext(text: string): {
   return { firstDenialEnd, lastSuffixDenialStart };
 }
 
-function canonicalDecimal(value: string): string {
+export function canonicalDecimal(value: string): string {
   const negative = value.startsWith("-");
   const [whole = "0", decimal = ""] = value
     .replace(/^[+-]/u, "")

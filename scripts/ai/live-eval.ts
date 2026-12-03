@@ -65,6 +65,9 @@ type CaseReport = {
   evidenceAllowed: boolean | null;
   responseDisposition: string;
   missingResponseAnchorIds: string[];
+  /** ADR-280: how the explanation was published, and how often the check rejected it. */
+  narrative: string | null;
+  narrativeRejections: number | null;
   totalTokens: number | null;
   latencyMs: number;
 };
@@ -379,6 +382,8 @@ export async function runLiveEvalCase(
       evidenceAllowed,
       responseDisposition,
       missingResponseAnchorIds: observation.missingResponseAnchorIds,
+      narrative: turnSummary.narrative,
+      narrativeRejections: turnSummary.narrativeRejections,
       totalTokens: caseTokens,
     };
   } catch (error) {
@@ -396,6 +401,8 @@ export async function runLiveEvalCase(
       missingResponseAnchorIds: liveEvalResponseContractAnchorIds(
         testCase.responseContract,
       ),
+      narrative: null,
+      narrativeRejections: null,
       totalTokens: caseTokens,
     };
   }
@@ -425,7 +432,7 @@ export async function runLiveEval() {
     totalTokens += report.totalTokens ?? 0;
     cases.push(report);
     process.stdout.write(
-      `${report.pass ? "PASS" : "FAIL"}  ${testCase.id}${report.mismatchReason ? `  (${report.mismatchReason})` : ""}  ${report.totalTokens ?? "?"} tokens  ${report.latencyMs} ms\n`,
+      `${report.pass ? "PASS" : "FAIL"}  ${testCase.id}${report.mismatchReason ? `  (${report.mismatchReason})` : ""}  ${report.narrative ?? "?"}  ${report.totalTokens ?? "?"} tokens  ${report.latencyMs} ms\n`,
     );
   }
 
@@ -447,6 +454,16 @@ export async function runLiveEval() {
       totalTokens,
       tokenBudget: LIVE_EVAL_MAX_TOKENS,
       stoppedForBudget,
+      // Every published explanation passed the fact check; `fallback` cases
+      // were replaced by server text after two rejections.
+      narratives: {
+        verified: cases.filter((item) => item.narrative === "verified").length,
+        fallback: cases.filter((item) => item.narrative === "fallback").length,
+        rejections: cases.reduce(
+          (sum, item) => sum + (item.narrativeRejections ?? 0),
+          0,
+        ),
+      },
     },
     cases,
   };

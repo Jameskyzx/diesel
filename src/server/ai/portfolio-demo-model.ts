@@ -270,6 +270,208 @@ function finishMessage(
   return en ? taskSummaries[outcome].en : taskSummaries[outcome].zh;
 }
 
+function canonical(value: unknown): string | null {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value !== "string" || !/^-?\d+(?:\.\d+)?$/u.test(value))
+    return null;
+  return value.includes(".")
+    ? value.replace(/0+$/u, "").replace(/\.$/u, "")
+    : value;
+}
+
+function records(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.filter(isRecord) : [];
+}
+
+function limitText(limits: unknown, zh: boolean): string {
+  return records(limits)
+    .slice(0, 3)
+    .flatMap((limit) => {
+      const value = canonical(limit.limitValue);
+      return value &&
+        typeof limit.pollutantCode === "string" &&
+        typeof limit.unitCode === "string"
+        ? [`${limit.pollutantCode} ${value} ${limit.unitCode}`]
+        : [];
+    })
+    .join(zh ? "、" : ", ");
+}
+
+function observationTexts(observations: unknown, zh: boolean): string[] {
+  return records(observations).flatMap((observation) => {
+    const value = canonical(observation.valueNumeric);
+    return value &&
+      typeof observation.countryIso3 === "string" &&
+      typeof observation.periodStart === "string" &&
+      typeof observation.periodEnd === "string"
+      ? [
+          zh
+            ? `${observation.countryIso3} 在 ${observation.periodStart} 至 ${observation.periodEnd} 的观测值为 ${value}`
+            : `${observation.countryIso3} recorded ${value} for ${observation.periodStart} to ${observation.periodEnd}`,
+        ]
+      : [];
+  });
+}
+
+/** One current and one future regulation per country, values copied exactly. */
+function regulationSentences(
+  iso3: string,
+  currentEffective: unknown,
+  futureAdopted: unknown,
+  zh: boolean,
+): string[] {
+  const current = records(currentEffective)[0];
+  const future = records(futureAdopted)[0];
+  if (!current || typeof current.canonicalName !== "string") return [];
+  const since =
+    typeof current.effectiveFrom === "string" ? current.effectiveFrom : null;
+  const limits = limitText(current.limits, zh);
+  const sentences = [
+    zh
+      ? `${iso3} 现行 ${current.canonicalName}${since ? `（自 ${since} 起生效）` : ""}${limits ? `，限值为 ${limits}` : ""}。`
+      : `${iso3} currently applies ${current.canonicalName}${since ? ` (in force since ${since})` : ""}${limits ? `, with limits of ${limits}` : ""}.`,
+  ];
+  if (
+    future &&
+    typeof future.canonicalName === "string" &&
+    typeof future.effectiveFrom === "string"
+  ) {
+    const futureLimits = limitText(future.limits, zh);
+    sentences.push(
+      zh
+        ? `已采纳的 ${future.canonicalName} 将于 ${future.effectiveFrom} 生效${futureLimits ? `，限值为 ${futureLimits}` : ""}。`
+        : `The adopted ${future.canonicalName} will take effect on ${future.effectiveFrom}${futureLimits ? `, with limits of ${futureLimits}` : ""}.`,
+    );
+  }
+  return sentences;
+}
+
+/**
+ * ADR-280: the offline model explains the verified `facts` it received, so the
+ * demo shows the same fact-checked explanation as a live provider. It copies
+ * values exactly and never describes product fit or supply.
+ */
+export function demoFactExplanation(
+  output: unknown,
+  locale: Locale,
+): string | null {
+  if (!isRecord(output) || !isRecord(output.facts)) return null;
+  const facts = output.facts;
+  const zh = locale !== "en";
+  if (facts.tool === "compareRegulations" && isRecord(facts.comparison)) {
+    const query = isRecord(facts.comparison.query)
+      ? facts.comparison.query
+      : {};
+    const lines = records(facts.comparison.countries).flatMap((country) =>
+      typeof country.countryIso3 === "string"
+        ? regulationSentences(
+            country.countryIso3,
+            country.currentEffective,
+            country.futureAdopted,
+            zh,
+          )
+        : [],
+    );
+    if (!lines.length) return null;
+    const asOf = typeof query.asOf === "string" ? query.asOf : null;
+    return [
+      asOf
+        ? zh
+          ? `按 ${asOf} 的查询条件：`
+          : `For the query as of ${asOf}:`
+        : null,
+      ...lines,
+      zh
+        ? "建议对照这些限值核对发动机的排放测试报告，并提前规划未来阶段的切换。"
+        : "Next, compare the engine's emission test reports with these limits and plan for the later stage.",
+    ]
+      .filter(Boolean)
+      .join(zh ? "" : " ");
+  }
+  if (facts.tool === "getCountryProfile" && isRecord(facts.profile)) {
+    const identity = isRecord(facts.profile.identity)
+      ? facts.profile.identity
+      : {};
+    const country = isRecord(facts.profile.country)
+      ? facts.profile.country
+      : {};
+    const verified =
+      typeof country.lastVerifiedAt === "string"
+        ? country.lastVerifiedAt.slice(0, 10)
+        : null;
+    const market = isRecord(facts.profile.market)
+      ? observationTexts(facts.profile.market.metrics, zh)
+      : [];
+    const regulations =
+      isRecord(facts.profile.regulations) && typeof identity.iso3 === "string"
+        ? regulationSentences(
+            identity.iso3,
+            facts.profile.regulations.currentEffective,
+            facts.profile.regulations.futureAdopted,
+            zh,
+          )
+        : [];
+    if (typeof identity.iso3 !== "string") return null;
+    const stale = country.isStale === true;
+    const sentences = [
+      verified
+        ? zh
+          ? `${identity.iso3} 的国家资料最近核验于 ${verified}${stale ? "，已超过核验时效，使用前请重新核对原始来源" : ""}。`
+          : `${identity.iso3}'s country profile was last verified on ${verified}${stale ? ", which is past its review window, so recheck the original source before use" : ""}.`
+        : null,
+      ...regulations,
+      market.length
+        ? zh
+          ? `${market.join("；")}。这些是历史观测期的数值，不代表当前销量。`
+          : `${market.join("; ")}. These are past observation periods, not current sales.`
+        : null,
+    ].filter(Boolean);
+    if (!sentences.length) return null;
+    return sentences.join(zh ? "" : " ");
+  }
+  if (
+    facts.tool === "generateSalesBrief" &&
+    isRecord(facts.brief) &&
+    isRecord(facts.brief.marketScore)
+  ) {
+    const score = facts.brief.marketScore;
+    if (
+      typeof score.countryIso3 !== "string" ||
+      typeof score.overallScore !== "number"
+    )
+      return null;
+    return zh
+      ? `简报的目标市场 ${score.countryIso3} 综合得分 ${score.overallScore}。简报中的机会、风险和行动项由规则生成，报价或承诺前请先处理列出的数据缺口。`
+      : `The brief's target market ${score.countryIso3} scores ${score.overallScore}. Its opportunities, risks and actions come from fixed rules; resolve the listed data gaps before quoting or committing.`;
+  }
+  if (facts.tool === "calculateOpportunityScore" && isRecord(facts.scorecard)) {
+    const scores = records(facts.scorecard.scores).flatMap((score) =>
+      typeof score.countryIso3 === "string" &&
+      typeof score.overallScore === "number"
+        ? [
+            zh
+              ? `${score.countryIso3} 综合得分 ${score.overallScore}`
+              : `${score.countryIso3} scores ${score.overallScore}`,
+          ]
+        : [],
+    );
+    if (!scores.length) return null;
+    return zh
+      ? `按确定性评分规则，${scores.join("，")}。分数由程序计算，缺失的数据会降低覆盖率；建议先补齐缺口再比较。`
+      : `Under the deterministic scoring rules, ${scores.join("; ")}. Scores are computed by the program and missing data lowers coverage; close the gaps before comparing.`;
+  }
+  if (facts.tool === "compareMarkets" && isRecord(facts.comparison)) {
+    const observations = records(facts.comparison.metrics).flatMap((metric) =>
+      observationTexts(metric.observations, zh),
+    );
+    if (!observations.length) return null;
+    return zh
+      ? `${observations.join("；")}。比较前请先确认统计口径一致。`
+      : `${observations.join("; ")}. Confirm the methodology matches before comparing.`;
+  }
+  return null;
+}
+
 /** The task of the demo's own earlier action in this turn. */
 function previousTask(prompt: readonly unknown[]): DemoTask | null {
   for (let index = prompt.length - 1; index >= 0; index -= 1) {
@@ -345,15 +547,19 @@ export function createPortfolioDemoModel() {
       } else {
         const failed =
           isRecord(previous) && previous.error === "invalid_action";
+        const summary = finishMessage(
+          locale,
+          failed ? "failed" : (previousTask(prompt) ?? "failed"),
+        );
+        const explanation = failed
+          ? null
+          : demoFactExplanation(previous, locale);
         input = {
           state: workingState ?? selectPortfolioDemoAction(texts).state,
           locale,
           action: {
             type: "answer",
-            message: finishMessage(
-              locale,
-              failed ? "failed" : (previousTask(prompt) ?? "failed"),
-            ),
+            message: explanation ? `${explanation}\n\n${summary}` : summary,
           },
         };
       }

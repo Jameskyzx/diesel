@@ -244,10 +244,11 @@ are replaced by two or three context starters built from that context (ADR-281):
 for a country, its applicable regulations, a comparison with CHN (omitted for
 CHN) and its next regulation change; for a model, its fit with the selected
 country (when there is one), what to prepare for a market and which markets suit
-it. Each starter restates the application, power and date, because the request
-carries only the text and `selectedCountryIso3`. They send through the same
-guarded path as the generic starters; without a country or model, the generic
-live and offline-demo starters are unchanged.
+it. Country and fit starters restate the application, power and date that are set,
+because the request carries only the text and `selectedCountryIso3`; the market and
+preparation starters do not. They send through the same guarded path as the generic
+starters; without a country or model, the generic live and offline-demo starters
+are unchanged.
 
 ### "Ask AI" entry points
 
@@ -268,8 +269,10 @@ model request; only Send or a starter click does.
   date; a proposed date says it is not adopted and not binding, and demo rows say
   they are fictional.
 
-The questions carry no facts; answers still come from the verified tools. The links
-are not prefetched.
+Country and model questions state no regulation facts. A timeline question restates
+only what that change already shows. Question text is user input, never evidence:
+facts in the answer come from that turn's verified results, and the model's
+explanation is checked against them (ADR-280). The links are not prefetched.
 
 ### User journey corrections
 

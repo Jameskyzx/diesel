@@ -205,7 +205,7 @@ describe("regulation extraction checks", () => {
   it("flags PDF pages with little readable text", () => {
     const page = (characters: number) => " x\n".repeat(characters);
     // Non-space characters per page of the official 40 CFR 1039.101 PDF,
-    // whose Table 1 is printed as an image on pages 2 and 3.
+    // whose Table 1 has no readable text; pages 2 and 3 are nearly empty.
     expect(lowTextPages([3169, 470, 290, 3872, 3145, 3448].map(page))).toEqual([
       2, 3,
     ]);

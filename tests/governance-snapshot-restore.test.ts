@@ -286,7 +286,7 @@ function buildSnapshot(): GovernanceSnapshot {
   };
   return parseGovernanceSnapshot({
     exportedAt: timestamp,
-    formatVersion: 6,
+    formatVersion: 7,
     tableCounts: Object.fromEntries(
       Object.entries(tables).map(([tableName, rows]) => [
         tableName,
@@ -1027,7 +1027,7 @@ describe("governance snapshot restore transaction", { timeout: 30_000 }, () => {
     ]);
     const snapshot = parseGovernanceSnapshot({
       exportedAt: timestamp,
-      formatVersion: 6,
+      formatVersion: 7,
       tableCounts: createGovernanceTableCounts(exportedTables),
       tables: exportedTables,
     });

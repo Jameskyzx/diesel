@@ -100,7 +100,17 @@ function assertDocumentReprocessingDraftAccess(input: {
   throw new GovernanceConflictError(documentReprocessingDraftConflictMessage);
 }
 
-type ImportEntityType = "market_metric" | "catalog_engine" | "engine_feedback";
+type ImportEntityType =
+  "market_metric" | "catalog_engine" | "engine_feedback" | "regulation";
+
+/**
+ * Batches whose rows a person edits before confirming (AI-drafted feedback and
+ * regulations). Spreadsheet batches confirm exactly what was previewed.
+ */
+const editedRowImportTypes: ReadonlySet<ImportEntityType> = new Set([
+  "engine_feedback",
+  "regulation",
+]);
 
 function requiredId(id: string | undefined, entityType: string): string {
   if (!id) {
@@ -543,6 +553,94 @@ export function createGovernanceRepository<
       },
       provenance,
     };
+  };
+
+  /**
+   * The one place a draft revision is written: the next version for the
+   * entity plus its `draft_created` audit. Callers own the transaction.
+   */
+  const insertDraftRevision = async (
+    transaction: GovernanceTransaction,
+    input: {
+      actor: AdminPrincipal;
+      changeReason: string;
+      entityKey: string;
+      entityType: GovernedEntityType;
+      importBatchId?: string;
+      payload: GovernanceJson;
+    },
+  ) => {
+    const existingVersions = await transaction
+      .select({ version: dataGovernanceDrafts.version })
+      .from(dataGovernanceDrafts)
+      .where(
+        and(
+          eq(dataGovernanceDrafts.entityType, input.entityType),
+          eq(dataGovernanceDrafts.entityKey, input.entityKey),
+        ),
+      )
+      .orderBy(asc(dataGovernanceDrafts.version))
+      .for("update");
+    const nextVersion = (existingVersions.at(-1)?.version ?? 0) + 1;
+    const documentProvenance =
+      input.entityType === "document"
+        ? await loadDocumentProvenanceExpectation(transaction, input.entityKey)
+        : null;
+    if (documentProvenance && nextVersion !== 1) {
+      throw new GovernanceConflictError(
+        "Document revisions after v1 must be created by governed reprocessing.",
+      );
+    }
+    let draft: typeof dataGovernanceDrafts.$inferSelect | undefined;
+    try {
+      [draft] = await transaction
+        .insert(dataGovernanceDrafts)
+        .values({
+          changeReason: input.changeReason,
+          createdBy: input.actor.email,
+          entityKey: input.entityKey,
+          entityType: input.entityType,
+          payload: input.payload,
+          version: nextVersion,
+        })
+        .returning();
+    } catch (error: unknown) {
+      if (hasPostgresErrorCode(error, "23505")) {
+        throw new GovernanceConflictError(
+          "Another draft revision was created concurrently; retry with the latest version.",
+        );
+      }
+      throw error;
+    }
+
+    if (!draft) {
+      throw new Error("Draft creation did not return a row.");
+    }
+
+    await transaction.insert(dataChangeLogs).values({
+      action: "draft_created",
+      actorEmail: input.actor.email,
+      actorRole: input.actor.role,
+      afterData: documentProvenance
+        ? documentDraftCreatedAuditAfterDataSchema.parse({
+            chunkSetFingerprint: documentProvenance.chunkSetFingerprint,
+            contentSha256: documentProvenance.document.contentSha256,
+            documentId: input.entityKey,
+            metadata: documentProvenance.metadata,
+            processingStatus: documentProvenance.document.processingStatus,
+            provenanceVersion: 2,
+            sourceFingerprint: documentProvenance.sourceFingerprint,
+            sourceId: documentProvenance.source.id,
+          })
+        : input.payload,
+      draftId: draft.id,
+      entityKey: input.entityKey,
+      entityType: input.entityType,
+      importBatchId: input.importBatchId ?? null,
+      reason: input.changeReason,
+    });
+
+    return draft;
   };
 
   return {
@@ -1179,13 +1277,15 @@ export function createGovernanceRepository<
       /** Defaults to market metrics; catalogue batches pass catalog_engine. */
       entityType?: ImportEntityType;
       /**
-       * Feedback batches only: the items a person checked and edited, which
-       * replace the AI preview rows. Other batch types confirm their preview.
+       * AI-drafted batches only (feedback, regulation): the items a person
+       * checked and edited, which replace the AI preview rows. Spreadsheet
+       * batches confirm their preview.
        */
       confirmedRows?: readonly unknown[];
       reason: string;
     }) {
       const entityType = input.entityType ?? "market_metric";
+      const acceptsEditedRows = editedRowImportTypes.has(entityType);
       return database.transaction(async (transaction) => {
         await assertGovernanceWriteAllowed(transaction);
         const [batch] = await transaction
@@ -1207,18 +1307,23 @@ export function createGovernanceRepository<
             "Import batch is missing or is no longer previewable.",
           );
         }
-        if (entityType === "engine_feedback" && !input.confirmedRows?.length) {
+        if (acceptsEditedRows && !input.confirmedRows?.length) {
           throw new GovernanceConflictError(
-            "A feedback batch needs at least one confirmed item.",
+            "An AI-drafted batch needs at least one confirmed item.",
           );
         }
-        if (entityType !== "engine_feedback" && input.confirmedRows) {
+        if (entityType === "regulation" && input.confirmedRows?.length !== 1) {
           throw new GovernanceConflictError(
-            "Only feedback batches accept edited items at confirmation.",
+            "A regulation batch confirms exactly one regulation draft.",
+          );
+        }
+        if (!acceptsEditedRows && input.confirmedRows) {
+          throw new GovernanceConflictError(
+            "Only AI-drafted batches accept edited items at confirmation.",
           );
         }
         if (
-          entityType !== "engine_feedback" &&
+          !acceptsEditedRows &&
           (batch.invalidRows > 0 ||
             batch.previewRows.length === 0 ||
             batch.validationErrors.length > 0)
@@ -1239,69 +1344,96 @@ export function createGovernanceRepository<
           return { createdDrafts: 0, status: "rejected" as const };
         }
 
-        const parsedRows =
-          entityType === "engine_feedback"
-            ? (input.confirmedRows ?? []).map((row) =>
-                engineFeedbackDraftPayloadSchema.parse({
-                  ...(row as object),
-                  id: crypto.randomUUID(),
-                  sourceBatchId: input.batchId,
-                }),
-              )
-            : batch.previewRows.map((row) => {
-                if (!row.parsed) {
-                  throw new GovernanceConflictError(
-                    "A valid preview batch contained an empty parsed row.",
-                  );
-                }
-                return entityType === "catalog_engine"
-                  ? catalogEngineDraftPayloadSchema.parse(row.parsed)
-                  : marketMetricDraftPayloadSchema.parse(row.parsed);
-              });
         const now = new Date();
-        const drafts = await transaction
-          .insert(dataGovernanceDrafts)
-          .values(
-            parsedRows.map((payload) => {
-              const id =
-                "id" in payload && typeof payload.id === "string"
-                  ? payload.id
-                  : crypto.randomUUID();
-              return {
-                changeReason: input.reason,
-                createdBy: input.actor.email,
-                entityKey: id,
-                entityType,
-                payload: { ...payload, id },
-                version: 1,
-              };
-            }),
-          )
-          .returning({
-            entityKey: dataGovernanceDrafts.entityKey,
-            id: dataGovernanceDrafts.id,
-            payload: dataGovernanceDrafts.payload,
-          });
-
-        if (drafts.length !== parsedRows.length) {
-          throw new GovernanceConflictError(
-            "The import did not create every expected draft.",
+        let drafts: { entityKey: string; id: string }[];
+        if (entityType === "regulation") {
+          // The same draft write as POST /api/admin/drafts: one v1 revision
+          // and its audit. A different reviewer reviews and publishes it.
+          const payload = regulationDraftPayloadSchema.parse(
+            input.confirmedRows?.[0],
           );
-        }
+          const entityKey = requiredId(payload.id, "regulation");
+          if (payload.limits.some((limit) => !limit.id)) {
+            throw new GovernanceConflictError(
+              "regulation draft limits do not contain assigned ids.",
+            );
+          }
+          requireMatchingDraftEntityKey({ entityKey, entityType, payload });
+          drafts = [
+            await insertDraftRevision(transaction, {
+              actor: input.actor,
+              changeReason: input.reason,
+              entityKey,
+              entityType,
+              importBatchId: input.batchId,
+              payload,
+            }),
+          ];
+        } else {
+          const parsedRows =
+            entityType === "engine_feedback"
+              ? (input.confirmedRows ?? []).map((row) =>
+                  engineFeedbackDraftPayloadSchema.parse({
+                    ...(row as object),
+                    id: crypto.randomUUID(),
+                    sourceBatchId: input.batchId,
+                  }),
+                )
+              : batch.previewRows.map((row) => {
+                  if (!row.parsed) {
+                    throw new GovernanceConflictError(
+                      "A valid preview batch contained an empty parsed row.",
+                    );
+                  }
+                  return entityType === "catalog_engine"
+                    ? catalogEngineDraftPayloadSchema.parse(row.parsed)
+                    : marketMetricDraftPayloadSchema.parse(row.parsed);
+                });
+          const inserted = await transaction
+            .insert(dataGovernanceDrafts)
+            .values(
+              parsedRows.map((payload) => {
+                const id =
+                  "id" in payload && typeof payload.id === "string"
+                    ? payload.id
+                    : crypto.randomUUID();
+                return {
+                  changeReason: input.reason,
+                  createdBy: input.actor.email,
+                  entityKey: id,
+                  entityType,
+                  payload: { ...payload, id },
+                  version: 1,
+                };
+              }),
+            )
+            .returning({
+              entityKey: dataGovernanceDrafts.entityKey,
+              id: dataGovernanceDrafts.id,
+              payload: dataGovernanceDrafts.payload,
+            });
 
-        await transaction.insert(dataChangeLogs).values(
-          drafts.map((draft) => ({
-            action: "draft_created" as const,
-            actorEmail: input.actor.email,
-            actorRole: input.actor.role,
-            afterData: draft.payload,
-            draftId: draft.id,
-            entityKey: draft.entityKey,
-            entityType,
-            importBatchId: input.batchId,
-            reason: input.reason,
-          })),
-        );
+          if (inserted.length !== parsedRows.length) {
+            throw new GovernanceConflictError(
+              "The import did not create every expected draft.",
+            );
+          }
+
+          await transaction.insert(dataChangeLogs).values(
+            inserted.map((draft) => ({
+              action: "draft_created" as const,
+              actorEmail: input.actor.email,
+              actorRole: input.actor.role,
+              afterData: draft.payload,
+              draftId: draft.id,
+              entityKey: draft.entityKey,
+              entityType,
+              importBatchId: input.batchId,
+              reason: input.reason,
+            })),
+          );
+          drafts = inserted;
+        }
         await transaction.insert(dataChangeLogs).values({
           action: "import_committed",
           actorEmail: input.actor.email,
@@ -1707,79 +1839,7 @@ export function createGovernanceRepository<
 
       return database.transaction(async (transaction) => {
         await assertGovernanceWriteAllowed(transaction);
-        const existingVersions = await transaction
-          .select({ version: dataGovernanceDrafts.version })
-          .from(dataGovernanceDrafts)
-          .where(
-            and(
-              eq(dataGovernanceDrafts.entityType, input.entityType),
-              eq(dataGovernanceDrafts.entityKey, input.entityKey),
-            ),
-          )
-          .orderBy(asc(dataGovernanceDrafts.version))
-          .for("update");
-        const nextVersion = (existingVersions.at(-1)?.version ?? 0) + 1;
-        const documentProvenance =
-          input.entityType === "document"
-            ? await loadDocumentProvenanceExpectation(
-                transaction,
-                input.entityKey,
-              )
-            : null;
-        if (documentProvenance && nextVersion !== 1) {
-          throw new GovernanceConflictError(
-            "Document revisions after v1 must be created by governed reprocessing.",
-          );
-        }
-        let draft: typeof dataGovernanceDrafts.$inferSelect | undefined;
-        try {
-          [draft] = await transaction
-            .insert(dataGovernanceDrafts)
-            .values({
-              changeReason: input.changeReason,
-              createdBy: input.actor.email,
-              entityKey: input.entityKey,
-              entityType: input.entityType,
-              payload: input.payload,
-              version: nextVersion,
-            })
-            .returning();
-        } catch (error: unknown) {
-          if (hasPostgresErrorCode(error, "23505")) {
-            throw new GovernanceConflictError(
-              "Another draft revision was created concurrently; retry with the latest version.",
-            );
-          }
-          throw error;
-        }
-
-        if (!draft) {
-          throw new Error("Draft creation did not return a row.");
-        }
-
-        await transaction.insert(dataChangeLogs).values({
-          action: "draft_created",
-          actorEmail: input.actor.email,
-          actorRole: input.actor.role,
-          afterData: documentProvenance
-            ? documentDraftCreatedAuditAfterDataSchema.parse({
-                chunkSetFingerprint: documentProvenance.chunkSetFingerprint,
-                contentSha256: documentProvenance.document.contentSha256,
-                documentId: input.entityKey,
-                metadata: documentProvenance.metadata,
-                processingStatus: documentProvenance.document.processingStatus,
-                provenanceVersion: 2,
-                sourceFingerprint: documentProvenance.sourceFingerprint,
-                sourceId: documentProvenance.source.id,
-              })
-            : input.payload,
-          draftId: draft.id,
-          entityKey: input.entityKey,
-          entityType: input.entityType,
-          reason: input.changeReason,
-        });
-
-        return draft;
+        return insertDraftRevision(transaction, input);
       });
     },
 
@@ -1845,7 +1905,9 @@ export function createGovernanceRepository<
               ? "Spreadsheet preview created; no catalogue records were written."
               : input.entityType === "engine_feedback"
                 ? "Feedback extraction preview created; no feedback was written."
-                : "CSV preview created; no market facts were written.",
+                : input.entityType === "regulation"
+                  ? "Regulation extraction preview created; no regulation was written."
+                  : "CSV preview created; no market facts were written.",
         });
 
         return batch;

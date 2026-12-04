@@ -8,6 +8,9 @@ import { POST as publishDraft } from "@/app/api/admin/drafts/[draftId]/publish/r
 import { POST as reviewDraft } from "@/app/api/admin/drafts/[draftId]/review/route";
 import { POST as confirmMarketImport } from "@/app/api/admin/imports/market/[batchId]/confirm/route";
 import { POST as previewMarketImport } from "@/app/api/admin/imports/market/preview/route";
+import { POST as confirmRegulationDraft } from "@/app/api/admin/regulation-drafts/batches/[batchId]/confirm/route";
+import { POST as extractRegulationDraft } from "@/app/api/admin/regulation-drafts/extract/route";
+import { GET as regulationDraftOptions } from "@/app/api/admin/regulation-drafts/options/route";
 import { POST as verifySource } from "@/app/api/admin/sources/[sourceId]/verify/route";
 import {
   ADMIN_EXPECTED_PRINCIPAL_EMAIL_REQUEST_HEADER,
@@ -24,6 +27,7 @@ import {
   handleAdminRoute,
   MAX_ADMIN_JSON_REQUEST_BYTES,
 } from "@/server/http/admin-route";
+import { MAX_REGULATION_UPLOAD_REQUEST_BYTES } from "@/server/services/regulation-extraction-service";
 import { GovernanceMaintenanceError } from "@/server/db/governance-maintenance-lock";
 import {
   KnowledgeConflictError,
@@ -637,6 +641,115 @@ describe("admin route path validation", () => {
         code: "FILE_TOO_LARGE",
         message: "CSV 文件不得超过 2 MB。",
       },
+    });
+  });
+
+  describe("AI regulation draft routes", () => {
+    const regulationForm = (fields: Record<string, string | File>) => {
+      const body = new FormData();
+      for (const [key, value] of Object.entries(fields))
+        body.append(key, value);
+      return body;
+    };
+    const officialText = () =>
+      new File(["Resolution X-1: Stage B, NOx 3.3 g/kWh"], "official.txt", {
+        type: "text/plain",
+      });
+
+    it("requires an authenticated admin role before reading the upload", async () => {
+      const unauthenticated = await extractRegulationDraft(
+        new Request("http://localhost/api/admin/regulation-drafts/extract", {
+          body: regulationForm({ file: officialText() }),
+          method: "POST",
+        }),
+      );
+      expect(unauthenticated.status).toBe(401);
+      expectPrivateAdminResponse(unauthenticated);
+
+      const headers = new Headers();
+      headers.set("oai-authenticated-user-email", "nobody@example.test");
+      const unbound = await extractRegulationDraft(
+        new Request("http://localhost/api/admin/regulation-drafts/extract", {
+          body: regulationForm({ file: officialText() }),
+          headers,
+          method: "POST",
+        }),
+      );
+      expect(unbound.status).toBe(403);
+
+      const options = await regulationDraftOptions(
+        new Request("http://localhost/api/admin/regulation-drafts/options"),
+      );
+      expect(options.status).toBe(401);
+    });
+
+    it("rejects an oversized upload before parsing the form", async () => {
+      const response = await extractRegulationDraft(
+        new Request("http://localhost/api/admin/regulation-drafts/extract", {
+          body: "x",
+          headers: adminHeaders("editor@example.test", {
+            "content-length": String(MAX_REGULATION_UPLOAD_REQUEST_BYTES + 1),
+            "content-type": "multipart/form-data; boundary=oversized",
+          }),
+          method: "POST",
+        }),
+      );
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toMatchObject({
+        error: { code: "PAYLOAD_TOO_LARGE" },
+      });
+    });
+
+    it("requires exactly one document and a valid selection before database access", async () => {
+      const noFile = await extractRegulationDraft(
+        new Request("http://localhost/api/admin/regulation-drafts/extract", {
+          body: regulationForm({ jurisdictionId: "x" }),
+          headers: adminHeaders("editor@example.test"),
+          method: "POST",
+        }),
+      );
+      expect(noFile.status).toBe(400);
+      await expect(noFile.json()).resolves.toMatchObject({
+        error: { code: "INVALID_FILE" },
+      });
+
+      const twoFiles = regulationForm({ file: officialText() });
+      twoFiles.append("file", officialText());
+      const tooMany = await extractRegulationDraft(
+        new Request("http://localhost/api/admin/regulation-drafts/extract", {
+          body: twoFiles,
+          headers: adminHeaders("editor@example.test"),
+          method: "POST",
+        }),
+      );
+      expect(tooMany.status).toBe(400);
+
+      const badSelection = await extractRegulationDraft(
+        new Request("http://localhost/api/admin/regulation-drafts/extract", {
+          body: regulationForm({
+            dataSourceId: "not-a-uuid",
+            file: officialText(),
+            jurisdictionId: "not-a-uuid",
+          }),
+          headers: adminHeaders("editor@example.test"),
+          method: "POST",
+        }),
+      );
+      expect(badSelection.status).toBe(400);
+      await expect(badSelection.json()).resolves.toMatchObject({
+        error: { code: "INVALID_INPUT" },
+      });
+    });
+
+    it("validates the confirmation batch UUID before database access", async () => {
+      const response = await confirmRegulationDraft(
+        adminRequest("editor@example.test"),
+        { params: Promise.resolve({ batchId: "not-a-uuid" }) },
+      );
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({
+        error: { code: "INVALID_INPUT" },
+      });
     });
   });
 

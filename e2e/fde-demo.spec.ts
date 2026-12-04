@@ -125,3 +125,62 @@ test("drafts customer feedback with AI, publishes it and lists it internally", a
   await expect(page.getByTestId("feedback-record")).toHaveCount(2);
   await expect(page.getByText(/BR-FDE-01/u)).toHaveCount(0);
 });
+
+test("drafts a fictional regulation with AI; only a second reviewer publishes it", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "fde-demo-desktop");
+  test.setTimeout(120_000);
+
+  await page.goto("/__fde/persona?role=editor");
+  await expect(page.getByText("角色：editor", { exact: true })).toBeVisible();
+  const panel = page.getByTestId("regulation-draft");
+  await panel.getByLabel("司法辖区").selectOption({
+    label:
+      "DEMO ONLY — Fictional Brazil Emissions Authority (DEMO-BRA-AUTHORITY) · DEMO",
+  });
+  await panel.getByLabel("来源").selectOption({
+    label:
+      "DEMO ONLY — Fictional emissions bulletin — Fictional Demo Authority · DEMO",
+  });
+  await panel.getByRole("button", { name: "使用虚构示例文件" }).click();
+  await expect(page.getByText(/AI 起草了 1 条法规和 4 条限值/u)).toBeVisible();
+  await expect(panel.getByText("虚构演示数据 · DEMO ONLY")).toBeVisible();
+  const limits = panel.getByTestId("regulation-limit-item");
+  await expect(limits).toHaveCount(4);
+  await expect(limits.first()).toContainText("第 2 页 · Table 1");
+  await expect(limits.first()).toContainText("依据已核对");
+  await expect(panel.getByTestId("regulation-header")).toContainText(
+    "依据已核对",
+  );
+  await panel.getByRole("button", { name: "保存为法规草稿" }).click();
+  await expect(
+    page.getByText(/已创建 1 条法规草稿，等待另一位 reviewer 审核和发布。/u),
+  ).toBeVisible();
+  await expect(page.getByText(/AI-drafted from source/u)).toBeVisible();
+
+  await page.getByRole("link", { name: "切换 reviewer" }).click();
+  await expect(page.getByText("角色：reviewer", { exact: true })).toBeVisible();
+  await page.getByText(/查看 v1 payload、发布差异与依赖/).click();
+  await page.getByLabel("审核理由").fill("已逐条核对虚构示例的页码和摘录。");
+  await page.getByRole("button", { name: "提交审核确认" }).click();
+  await expect(page.getByText("草稿已审核。")).toBeVisible();
+  // The notice appears before the queue refresh; wait for the reviewed row so
+  // the open/closed state of the details element is settled before toggling it.
+  await expect(
+    page.getByRole("cell", { name: "reviewed", exact: true }),
+  ).toBeVisible();
+  const publishReason = page.getByLabel("发布理由");
+  if (!(await publishReason.isVisible())) {
+    await page.getByText(/查看 v1 payload、发布差异与依赖/).click();
+  }
+  await publishReason.fill("虚构演示法规，仅用于本地演示。");
+  await page.getByLabel(/我已核对完整 payload/).check();
+  await page.getByRole("button", { name: "确认发布版本" }).click();
+  await expect(page.getByText("版本已发布。")).toBeVisible();
+
+  await page.goto("/countries/BRA");
+  await expect(
+    page.getByText("DEMO ONLY — Fictional Brazil Non-road Stage B").first(),
+  ).toBeVisible();
+});

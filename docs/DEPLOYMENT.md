@@ -2464,6 +2464,14 @@ Migration `0015_engine_feedback.sql` 新增 `engine_feedback`、`feedback_source
   与备份范围；知识库孤儿文件扫描只看顶层哈希目录，不会把反馈原件当作孤儿。
 - 上传请求上限 9 MiB（Nginx `client_max_body_size 10m` 之内），单文件 5 MiB、最多 8 个文件。
 
+### 4.6 AI 起草法规（ADR-282，无 Migration）
+
+- 不新增表或枚举值：`market_import_batches.entity_type` 已是 `governed_entity_type`，含 `regulation`。
+- 治理快照升至 v7（导入批次允许 `entity_type = regulation`）。旧 v6 备份不能用新代码恢复；发布照常在
+  写入前导出 v7 快照并完成恢复演练。
+- 起草使用已配置的文本模型（`AI_MODEL`）；失败返回 502 且不写入。上传请求上限 8.25 MiB（单文件 8 MiB），
+  在 Nginx `client_max_body_size 10m` 之内。后台只在本地或 FDE 演示可达，公开站点没有入口。
+
 ### CI 构建产物交付
 
 Linux handoff 在与 VPS 一致的 Ubuntu 22.04 / x64 / Node 22.22.3 上完成真实构建、

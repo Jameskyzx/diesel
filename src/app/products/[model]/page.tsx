@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AskAiLinks } from "@/components/ai/ask-ai-links";
 import { PageHeader } from "@/components/layout/page-header";
 import { LocaleRenderReceipt } from "@/components/i18n/locale-controller";
 import {
@@ -18,7 +19,12 @@ import {
   feedbackFictionalNotice,
 } from "@/components/products/feedback-views";
 import { summarizeFeedback } from "@/domain/feedback/summarize";
+import {
+  askAiLinks,
+  productModelQuestions,
+} from "@/features/ai/ask-ai-questions";
 import { feedbackQuerySchema } from "@/features/feedback/schemas";
+import { getDictionary } from "@/i18n/dictionaries";
 import { getRequestLocale } from "@/i18n/server";
 import { getErrorCode } from "@/lib/api-error";
 import { runPublicDataRenderOperation } from "@/server/http/public-data-admission";
@@ -116,6 +122,8 @@ export default async function ModelPage({
     .map((iso3) => ({ iso3, name: countryName(iso3) }))
     .sort((left, right) => left.name.localeCompare(right.name));
   const exportBase = `/api/product-feedback?modelCode=${encodeURIComponent(record.model)}`;
+  const askAiContext = { productModelCode: record.model };
+  const askAiCopy = getDictionary(locale).askAi;
 
   return (
     <main className="page-shell space-y-5 py-6">
@@ -133,6 +141,14 @@ export default async function ModelPage({
             ? "机型参数、排放声明，以及已发布的客户反馈。"
             : "Ratings, emission declaration and published customer feedback."
         }
+      />
+      <AskAiLinks
+        copy={askAiCopy}
+        links={askAiLinks(
+          askAiContext,
+          productModelQuestions(askAiContext, null, locale),
+        )}
+        notice={askAiCopy.productNotice}
       />
       <section
         className="rounded-lg border bg-card p-4 space-y-3"

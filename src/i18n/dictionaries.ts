@@ -629,6 +629,33 @@ const englishDictionary = {
     starterDemoFit: "Does the non-road 100 kW product fit CHN?",
     title: "AI chat",
   },
+  askAi: {
+    heading: "Ask AI",
+    description:
+      "Opens the AI chat with this question and the current conditions filled in. Nothing is sent until you press Send.",
+    productNotice:
+      "Answers rely on this model's emission declaration. A declaration is not certification, and this catalogue is fictional demo data.",
+    conditions: " ({items})",
+    conditionSeparator: ", ",
+    conditionAsOf: "as of {date}",
+    countryCurrent:
+      "Which emission regulations apply in {country}{conditions}?",
+    countryCompareChina:
+      "How do emission regulations in {country} compare with China (CHN){conditions}?",
+    countryNextChange:
+      "When is the next emission regulation change in {country}{conditions}?",
+    modelMarkets: "Which markets suit {model}?",
+    modelPrepare: "What should I prepare to sell {model} in {market}?",
+    modelFit: "Does {model} fit {country}{conditions}?",
+    newMarket: "a new market",
+    timelineLink: "Ask AI: what does this change mean for my product?",
+    timelineTakesEffect: "{regulation} takes effect in {countries} on {date}.",
+    timelineEnds: "{regulation} stops applying in {countries} on {date}.",
+    timelineProposed: " The date is only proposed: not adopted, not binding.",
+    timelineDemo: " (Fictional demo data.)",
+    timelineQuestion: "{event} What does this change mean for my product?",
+    timelineMoreCountries: "{countries} and {more} more",
+  },
   chat: {
     addFile: "Add file",
     addFileOrImage: "Add file or image",
@@ -1453,6 +1480,31 @@ const chineseDictionary: Dictionary = {
     starterDemoCompare: "比较 CHN 和 BRA 的非道路 100 kW 法规。",
     starterDemoFit: "CHN 的非道路 100 kW 产品是否适配？",
     title: "AI 对话",
+  },
+  askAi: {
+    heading: "问 AI",
+    description:
+      "打开 AI 对话，并预先填好这个问题和当前条件。按“发送”后才会提问。",
+    productNotice:
+      "回答依据该机型的排放声明。声明不等于认证；本目录为虚构演示数据。",
+    conditions: "（{items}）",
+    conditionSeparator: "，",
+    conditionAsOf: "以 {date} 为准",
+    countryCurrent: "{country}目前适用哪些排放法规{conditions}？",
+    countryCompareChina:
+      "{country}与中国（CHN）的排放法规有什么不同{conditions}？",
+    countryNextChange: "{country}下一次排放法规变化在什么时候{conditions}？",
+    modelMarkets: "{model} 适合哪些市场？",
+    modelPrepare: "{model} 进入{market}需要准备什么？",
+    modelFit: "{model} 是否适合{country}{conditions}？",
+    newMarket: "新市场",
+    timelineLink: "问 AI：这项变化对我的产品意味着什么？",
+    timelineTakesEffect: "{regulation}在{countries}的生效日期为 {date}。",
+    timelineEnds: "{regulation}在{countries}的停止适用日期为 {date}。",
+    timelineProposed: "该日期仅为拟议，尚未采纳，不具约束力。",
+    timelineDemo: "（虚构演示数据）",
+    timelineQuestion: "{event}这项变化对我的产品意味着什么？",
+    timelineMoreCountries: "{countries}及另外 {more} 个国家",
   },
   chat: {
     addFile: "添加文件",

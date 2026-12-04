@@ -16,6 +16,47 @@ export type ChatUrlContext = {
   productModelCode?: string;
 };
 
+/** Longest `prompt` draft /chat accepts from a URL. */
+export const CHAT_PROMPT_MAX_LENGTH = 2_000;
+
+/**
+ * A URL `prompt` only pre-fills the composer. The chat page never sends it:
+ * a URL must not trigger a paid model request.
+ */
+export function parseChatPrompt(value: string | string[] | undefined): string {
+  return typeof value === "string" && value.length <= CHAT_PROMPT_MAX_LENGTH
+    ? value
+    : "";
+}
+
+/**
+ * Shared link into /chat. The context is re-validated by
+ * `parseChatUrlContext` on arrival; an over-long prompt is left out rather
+ * than truncated, so the draft is never a cut-off question.
+ */
+export function buildChatHref(
+  context: ChatUrlContext,
+  prompt?: string,
+): string {
+  const params = new URLSearchParams();
+  if (context.asOf) params.set("asOf", context.asOf);
+  if (context.countryIso3) params.set("countryIso3", context.countryIso3);
+  if (context.applicationScope) {
+    params.set("applicationScope", context.applicationScope);
+  }
+  if (context.powerKw !== undefined) {
+    params.set("powerKw", String(context.powerKw));
+  }
+  if (context.productModelCode) {
+    params.set("productModelCode", context.productModelCode);
+  }
+  if (prompt && parseChatPrompt(prompt) === prompt) {
+    params.set("prompt", prompt);
+  }
+  const query = params.toString();
+  return query ? `/chat?${query}` : "/chat";
+}
+
 const productModelCodeSchema = z
   .string()
   .trim()

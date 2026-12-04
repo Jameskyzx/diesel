@@ -1,0 +1,26 @@
+#!/bin/bash
+# Nightly custom-format dump of the host-local Diesel production database.
+# Source: scripts/ops/db-backup/ (docs/DEPLOYMENT.md §4.7). Installed at /usr/local/sbin/diesel-db-backup; run by diesel-db-backup.service.
+set -Eeuo pipefail
+umask 027
+DIR=/var/backups/diesel-db
+KEEP=14
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+name="diesel-${stamp}.dump"
+tmp="${DIR}/.${name}.partial"
+install -d -m 0750 -o root -g diesel-backup "${DIR}"
+trap 'rm -f "${tmp}"' EXIT
+runuser -u postgres -- pg_dump --format=custom --no-owner --no-acl --dbname=diesel > "${tmp}"
+test -s "${tmp}"
+pg_restore --list "${tmp}" > /dev/null
+chgrp diesel-backup "${tmp}"
+chmod 0640 "${tmp}"
+mv -T "${tmp}" "${DIR}/${name}"
+(cd "${DIR}" && sha256sum "${name}" > ".${name}.sha256.partial" && chgrp diesel-backup ".${name}.sha256.partial" \
+  && chmod 0640 ".${name}.sha256.partial" && mv -T ".${name}.sha256.partial" "${name}.sha256")
+sync -f "${DIR}/${name}"
+# Keep the newest ${KEEP} dumps.
+ls -1 "${DIR}"/diesel-*.dump | sort -r | tail -n +"$((KEEP + 1))" | while read -r old; do
+  rm -f -- "${old}" "${old}.sha256"
+done
+echo "diesel-db-backup: ${name} $(stat -c %s "${DIR}/${name}") bytes"

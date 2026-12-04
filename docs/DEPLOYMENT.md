@@ -21,7 +21,7 @@ DNS/证书准备不等同于应用部署成功，实际切换与读回以 `STATU
 | --- | --- | --- | --- | --- |
 | 启动入口 | `pnpm dev` | `pnpm demo` | workflow / Playwright custom server | <https://diesel.jamesky.site> / 受控部署流水线 |
 | `DATABASE_MODE` | `postgres` | `pglite-demo`；仅 development、显式启用 | `pglite-demo`（e2e job） | `postgres`；两类部署均禁止 `pglite-demo` |
-| 数据库 | Supabase/PostgreSQL 开发库 | 进程内 PGlite + 真实 Migration | 进程内 PGlite + 真实 Migration | PostgreSQL；Migration 走受控步骤，应用不自动改 schema（ARCH §14） |
+| 数据库 | Supabase/PostgreSQL 开发库 | 进程内 PGlite + 真实 Migration | 进程内 PGlite + 真实 Migration | VPS 本机 PostgreSQL 17（§4.7，ADR-283）；Migration 走受控步骤，应用不自动改 schema（ARCH §14） |
 | Seed | 只允许显式 Demo + Natural Earth 目录；真实数据经 Draft → Reviewed → Published | 自动运行显式虚构 Demo Seed | 自动运行 Demo Seed | 不运行 Demo Seed；记录按事实/来源逐条分类 |
 | AI provider | `openai-compatible` | 确定性离线模型；只选择已有只读工具 | 不调用外部模型 | 公开站仅处理已公开数据；业务生产仍需 ADR-017/023 批准 |
 | AI 模型 | `AI_MODEL` 为文本模型；图片入口另配 `AI_MULTIMODAL_MODEL` | 不读取外部模型配置 | 测试替身 | 两个模型必须位于服务端；视觉模型须同时支持图片输入与 Function Calling（ADR-125） |
@@ -1267,7 +1267,7 @@ child，随后只按 strict ledger 分类回滚或保留现场；`SIGKILL` 或�
 durable ledger 与后文恢复流程。回滚脚本继续用受信旧 ecosystem/validator 恢复
 `current`、环境、Nginx 和 PM2，且不放宽历史 root-runtime 安全边界。
 
-VPS 当前不预设 `pg_dump`；§4.3 会在同一个治理维护锁内完成 fresh JSON 快照、SHA-256
+VPS 自 2026-12-04 起运行本机 PostgreSQL 17（§4.7），但发布的恢复基线仍不是 `pg_dump`；§4.3 会在同一个治理维护锁内完成 fresh JSON 快照、SHA-256
 校验、dry-run、无净变化的 `--apply` 恢复演练、178 国写入和公开验收。生产 install 只信任
 当前 Git 提交中已在工作站通过完整门禁的版本控制 lockfile，使用
 `--frozen-lockfile --trust-lockfile`，避免 pnpm 11 在 registry TLS 故障时卡在逐项在线 lockfile
@@ -2471,6 +2471,55 @@ Migration `0015_engine_feedback.sql` 新增 `engine_feedback`、`feedback_source
   写入前导出 v7 快照并完成恢复演练。
 - 起草使用已配置的文本模型（`AI_MODEL`）；失败返回 502 且不写入。上传请求上限 8.25 MiB（单文件 8 MiB），
   在 Nginx `client_max_body_size 10m` 之内。后台只在本地或 FDE 演示可达，公开站点没有入口。
+
+### 4.7 生产数据库在 VPS 本机（ADR-283，2026-12-04 切换）
+
+- **位置与权限。** PGDG `postgresql-17`（17.12）与 `postgresql-17-pgvector`（0.8.7），只监听
+  `127.0.0.1:5432`，`pg_hba` 对 TCP 用 scram-sha-256。参数在
+  `/etc/postgresql/17/main/conf.d/diesel.conf`：shared_buffers 256MB、max_connections 50、work_mem 8MB、
+  maintenance_work_mem 128MB、effective_cache_size 1GB、timezone UTC。库 `diesel` 归非超级用户
+  `diesel_app` 所有；`vector`、`btree_gist` 由 postgres 装在 `public`。`DATABASE_URL` 指向
+  `127.0.0.1:5432/diesel`，口令只在 `/root/diesel-db/database-url`（root 0600）和环境文件里，不进终端、
+  日志或工单。`src/server/db/tls.ts` 对回环地址不启用 TLS，应用代码不需要改。
+- **客户端版本。** `pg_dump`/`pg_restore` 必须与服务端同一小版本：17.12 服务端会给每列写入
+  `attoptions` 的 `pg_attver`，17.11 客户端会把它导出成 `ALTER COLUMN … SET (pg_attver=…)`。升级服务端时同时
+  升级 `postgresql-client-17`。
+- **安装源。** apt 经 `/etc/apt/apt.conf.d/95mihomo-proxy` 走本机代理，代理对 `mirrors.jdcloudcs.com`
+  返回 502。安装或升级时只在命令行加 `-o Acquire::http::Proxy::mirrors.jdcloudcs.com=DIRECT`，不改系统配置。
+- **每日备份。** 把 `scripts/ops/db-backup/diesel-db-backup`、`diesel-db-backup-send`、`diesel-db-restore`
+  装到 `/usr/local/sbin/`（root 0755），`diesel-db-backup.service`、`.timer` 装到 `/etc/systemd/system/`，
+  再 `systemctl enable --now diesel-db-backup.timer`。每天北京时间 03:30 以 postgres 本机身份对整库
+  `pg_dump -Fc`，写到 `/var/backups/diesel-db/diesel-<UTC>.dump`（root:diesel-backup 0640，附 `.sha256`，
+  经 `pg_restore --list` 校验），保留 14 份。这是灾备副本，不替代发布流程的 JSON 治理快照和恢复演练。
+- **异地副本。** 系统用户 `diesel-backup`（口令锁定）的 `/var/lib/diesel-backup/.ssh/authorized_keys`
+  （root 0644，所在目录 root 0755）只有一把 `restrict,command="/usr/local/sbin/diesel-db-backup-send"` 钥匙：
+  它忽略请求的命令，只用 tar 输出最新备份和校验文件，不能开 shell 或转发端口。运营者 Mac 用
+  `~/.ssh/diesel_db_backup_pull`，由 launchd `site.jamesky.diesel-db-backup-pull` 运行
+  `scripts/ops/db-backup/pull.sh`（plist 中 `__HOME__` 换成家目录），每天 10:00 和登录时拉取，校验 SHA-256 后
+  存入 `~/Backups/diesel-db/`（不在 iCloud 同步目录），保留 30 份，结果写 `pull.log`。
+- **恢复。** `diesel-db-restore <dump> <新库名>` 只建新库：先由 postgres 装扩展，再以 `diesel_app` 身份按
+  备份目录（跳过扩展条目）单事务恢复。用恢复库替换生产库属于端点切换，按下文的停应用、核对、读回、
+  替换 `DATABASE_URL` 顺序单独执行，不并入应用 release（§4.2 的同值约束）。
+- **2026-12-04 切换记录（UTC）。**
+  - 演练：从东京导出 `public`、`drizzle` 两个 schema（libpq `verify-full` 加 Supabase CA），恢复到演练库。
+    22 张表行数、序列值和 `--schema-only` 结构与东京一致，`verify-production-readback.ts` 为 verified。
+    再用 0158 程序连演练库在 `127.0.0.1:8799` 试跑，7 个 API 和 7 个页面与线上一致；只有 CHN 的 6 条
+    市场指标顺序不同，因为排序键 `periodEnd`、`metricName` 有并列项。
+  - 治理维护锁 wrapper 的 30 秒存活探针在抖动的跨境链路上会中止 `backup-postgres.ts`。因此最终导出用
+    普通 `pg_dump`（仍为 `verify-full`），经运营者 Mac 的 SSH 反向转发中继，约 100 秒。应用停止期间没有
+    其他写入方，`pg_dump` 的单一快照保证一致。
+  - 18:59:08 停 PM2 `diesel-demo`，导出并恢复到 `diesel`。22 张表行数、序列和结构与东京完全一致，读回
+    verified 后原子替换 live env（只改 `DATABASE_URL`，仍为 root:diesel 0640）。19:01:33 应用就绪，
+    停机 2 分 25 秒。
+  - 验收：`verify-release.sh` 本机与公网、`ops:canary`（含真实 AI）7/7、`test:e2e:live` 6/6，178 国中
+    158 已核实、20 待更新，与切换前相同。首份每日备份已用 `diesel-db-restore` 恢复到临时库，22 张表
+    行数与生产一致后删除。
+  - 旧环境和最终导出保存在 `/opt/diesel/backups/db-move-20261205/`（root 0700）。东京 Supabase 未改动，
+    至少保留到 2026-12-19 作为回退。回退同样是独立操作：停应用，迁回或明确放弃切换后写入的数据，恢复旧 env
+    再重启。之后是否暂停或删除由负责人决定。
+  - 切换前为 7079 建的 release candidate 含东京 `DATABASE_URL`，已整目录移到上述目录，并按 §4.2 候选块
+    用新 live env 在全新目录重建。
+- 发布不再依赖夜间跨境窗口：治理快照、恢复演练和 178 国写入都在本机完成。
 
 ### CI 构建产物交付
 

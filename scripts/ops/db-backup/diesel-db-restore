@@ -1,0 +1,27 @@
+#!/bin/bash
+# Restore a nightly Diesel dump into a NEW local database owned by diesel_app.
+# Extensions are created by the postgres superuser first; everything else is restored as diesel_app.
+# Usage: diesel-db-restore <dump> <new-database-name>
+# Source: scripts/ops/db-backup/. Installed at /usr/local/sbin/diesel-db-restore. It never touches an existing database.
+set -Eeuo pipefail
+umask 077
+dump="$1"; db="$2"
+[[ "${db}" =~ ^[a-z][a-z0-9_]{0,62}$ ]] || { echo "invalid database name" >&2; exit 64; }
+(cd "$(dirname "${dump}")" && sha256sum --check --quiet "$(basename "${dump}").sha256")
+if runuser -u postgres -- psql -X -A -t -c "select 1 from pg_database where datname = '${db}'" | grep -q 1; then
+  echo "database ${db} already exists; refusing to overwrite" >&2; exit 65
+fi
+list=$(mktemp)
+trap 'rm -f "${list}"' EXIT
+pg_restore --list "${dump}" | grep -vE '^[0-9]+; [0-9]+ [0-9]+ (EXTENSION|COMMENT - EXTENSION) ' > "${list}"
+chmod 644 "${list}"
+runuser -u postgres -- psql -X -q -v ON_ERROR_STOP=1 <<SQL
+CREATE DATABASE ${db} OWNER diesel_app ENCODING UTF8 TEMPLATE template0 LOCALE "C.UTF-8";
+\c ${db}
+CREATE EXTENSION vector WITH SCHEMA public;
+CREATE EXTENSION btree_gist WITH SCHEMA public;
+SQL
+runuser -u postgres -- pg_restore --role=diesel_app --no-owner --no-acl --exit-on-error \
+  --single-transaction -L "${list}" -d "${db}" < "${dump}"
+runuser -u postgres -- psql -X -q -d "${db}" -c "ANALYZE"
+echo "restored $(basename "${dump}") into ${db}"

@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the Diesel database dump daily at 03:30 Beijing time
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Shanghai
+Persistent=true
+
+[Install]
+WantedBy=timers.target

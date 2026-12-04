@@ -9,9 +9,13 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 ## Production / 线上
 
 - Public read-only demo: <https://diesel.jamesky.site>.
-- Last operator readback: 2026-12-01T19:28+00:00, `/api/health` `status=ok`, release
-  `0158edd851cb4eebe62221e9adad3a726ff23fea`. This is an operator observation, not a
+- Last operator readback: 2026-12-04T19:49+00:00, `/api/health` `status=ok`, release
+  `7079bcf0c8e574af5bea5204f1897d22af6c8adc`. This is an operator observation, not a
   continuously verified claim.
+- Production database: host-local PostgreSQL 17 on the VPS since 2026-12-04 19:01 UTC
+  (ADR-283, [DEPLOYMENT.md](DEPLOYMENT.md) §4.7). Nightly dumps stay on the host (14 kept) and
+  are pulled to the operator's Mac (30 kept). The Tokyo Supabase project is untouched and kept
+  as a fallback until at least 2026-12-19.
 - Release 2026-10-24 (full governance release, durable operation `11a8fcdb`, completed
   12:40 UTC, exit 0, host `COMMITTED` / `PUBLISH_FINALIZED`): customer feedback capture
   (AI-drafted, human-confirmed `engine_feedback`), the model page `/products/<model>`, the
@@ -121,6 +125,39 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
     Chinese and English) with no retries: 6/6 passed. This completes the chat-admission
     acceptance in [PRODUCTION_CLOSEOUT.md](PRODUCTION_CLOSEOUT.md) for this release; it is
     not an availability guarantee.
+- Database move 2026-12-04 (ADR-283, separate from any release; the app stayed on `0158edd8`):
+  - Rehearsal: the `public` and `drizzle` schemas were exported from Tokyo with TLS
+    `verify-full` and restored into a scratch database. Row counts for all 22 tables, sequence
+    values and the schema-only dump matched, production readback was verified, and release 0158
+    run against the copy on a loopback port returned the same 7 API and 7 page results as the
+    live site (CHN's six market metrics differ only in the order of tied rows).
+  - Switch, 18:59:08–19:01:33 UTC (2 min 25 s offline): the app was stopped, the final export
+    (about 100 s, relayed through the operator's Mac because the direct link was unstable) was
+    restored and matched Tokyo exactly, readback was verified, and only `DATABASE_URL` changed in
+    the live env.
+  - Acceptance: `verify-release.sh` against loopback and the public origin passed, the provider
+    canary passed 7/7 including a real AI chat, `e2e-live/chat-starters.spec.ts` passed 6/6, and
+    `/api/countries` still lists 158 verified and 20 stale. The first nightly dump was restored
+    into a scratch database with identical row counts.
+- Release 2026-12-04 (full governance release `7079bcf0`, durable operation `a82e09c2`,
+  19:28–19:48 UTC, exit 0, host `COMMITTED` / `PUBLISH_FINALIZED`, no recovery marker): the model
+  explains this turn's verified facts and the server checks each item before showing it
+  (ADR-280), every page can "Ask AI" (ADR-281), and AI-assisted regulation drafting with human
+  confirmation and a second reviewer exists in the admin tools (ADR-282; the public site blocks
+  `/admin`).
+  - It was the first release against the host-local database and took 20 minutes, against
+    1 h 48 min for `0158edd8` over the Tokyo link. No night window was needed.
+  - The v7 governance snapshot was exported, dry-run and applied as the restore rehearsal. All
+    178 countries passed their focused acceptance checks; the catalogue kept its 24 models
+    unchanged and the 14 demo feedback records were kept.
+  - Readback: `/api/countries` lists 178 countries, 158 verified and 20 stale. PER still returns
+    Euro IV and ISL's Reglugerð 377/2013 still ends on 2029-05-29.
+  - Operator acceptance, 19:49–19:51 UTC: `verify-release.sh` against loopback and the public
+    origin passed. The provider canary passed all seven checks, and its real AI chat returned
+    200 in 2.8 s. `e2e-live/chat-starters.spec.ts` then ran all six real starters with no
+    retries: 6/6 passed. This completes the chat-admission acceptance in
+    [PRODUCTION_CLOSEOUT.md](PRODUCTION_CLOSEOUT.md) for this release; it is not an
+    availability guarantee.
 - Deployment and rollback follow [DEPLOYMENT.md](DEPLOYMENT.md). After each release, update
   the block below; the production canary compares it with `/api/health` and also accepts the
   exact master commit it checked out, so the window before this record merges does not fail.
@@ -129,9 +166,9 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 ```json
 {
   "publicRuntime": {
-    "observedAt": "2026-12-01T19:28+00:00",
+    "observedAt": "2026-12-04T19:49+00:00",
     "status": "ok",
-    "version": "0158edd851cb4eebe62221e9adad3a726ff23fea"
+    "version": "7079bcf0c8e574af5bea5204f1897d22af6c8adc"
   }
 }
 ```

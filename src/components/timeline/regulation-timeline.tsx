@@ -1,6 +1,9 @@
 import Link from "next/link";
 
+import { AskAiInlineLink } from "@/components/ai/ask-ai-links";
 import type { RegulationTimelineEvent } from "@/domain/regulation-timeline/build-timeline";
+import { timelineEventQuestion } from "@/features/ai/ask-ai-questions";
+import { buildChatHref } from "@/features/ai/chat-url-context";
 import { applicationScopes } from "@/features/database/schemas";
 import {
   regulationTimelineHorizons,
@@ -13,6 +16,7 @@ import type { Locale } from "@/i18n/locale";
 import {
   applicationScopeLabel,
   applicationScopeListLabel,
+  nameWithCode,
 } from "@/i18n/structured-labels";
 import type { CountryDirectory } from "@/features/countries/schemas";
 
@@ -201,6 +205,33 @@ function TimelineEventCard({
       countryParams.set("powerKw", String(query.powerKw));
   }
   const countryQuery = `?${countryParams.toString()}`;
+  const regulation = event.citationCode
+    ? `${event.canonicalName} (${event.citationCode})`
+    : event.canonicalName;
+  // The chat link carries a country only when the change has exactly one;
+  // the question text names the countries either way.
+  const askAiHref = buildChatHref(
+    {
+      applicationScope: query.applicationScope,
+      asOf: event.date,
+      countryIso3:
+        event.countryIso3s.length === 1 ? event.countryIso3s[0] : undefined,
+      powerKw: query.powerKw,
+    },
+    timelineEventQuestion(
+      {
+        countryLabels: event.countryIso3s.map((iso3) =>
+          nameWithCode(countryName(iso3, directory, locale), iso3, locale),
+        ),
+        date: event.date,
+        isDemo: event.isDemo,
+        kind: event.kind,
+        proposed: event.status === "proposed",
+        regulation,
+      },
+      locale,
+    ),
+  );
   return (
     <li
       className="rounded-lg border bg-card p-4"
@@ -320,6 +351,13 @@ function TimelineEventCard({
           </p>
         </section>
       ) : null}
+      <p className="mt-3">
+        <AskAiInlineLink
+          description={` (${regulation}, ${formatUtcDate(event.date, locale)})`}
+          href={askAiHref}
+          label={dictionary.askAi.timelineLink}
+        />
+      </p>
     </li>
   );
 }

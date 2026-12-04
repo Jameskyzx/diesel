@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
+import { AskAiLinks } from "@/components/ai/ask-ai-links";
 import { CountryExplorer } from "@/components/countries/country-explorer";
 import { CountryInitialPanel } from "@/components/countries/country-initial-panel";
 import { LocaleRenderReceipt } from "@/components/i18n/locale-controller";
@@ -9,12 +10,14 @@ import {
   iso3Schema,
   type CountryDetailQuery,
 } from "@/features/database/schemas";
+import { askAiLinks, countryQuestions } from "@/features/ai/ask-ai-questions";
 import { countryDirectoryDisplayIdentity } from "@/features/countries/directory-display";
 import { parseCountryFilters } from "@/features/countries/url-context";
 import { getDictionary, interpolate } from "@/i18n/dictionaries";
 import { formatCountryDisplayName } from "@/i18n/country-name";
 import { buildLocalizedOpenGraph } from "@/i18n/metadata";
 import { getRequestLocale } from "@/i18n/server";
+import { nameWithCode } from "@/i18n/structured-labels";
 import { getErrorCode } from "@/lib/api-error";
 import { runPublicDataRenderOperation } from "@/server/http/public-data-admission";
 import {
@@ -164,20 +167,51 @@ export default async function CountryPage({
   if (!directoryEntry) {
     notFound();
   }
+  const countrySummary = initialMapResponse.countries.find(
+    ({ iso3: countryIso3 }) => countryIso3 === directoryEntry.iso3,
+  );
+  // Same filters and query date as the drawer's own chat link; product
+  // selection stays out so these remain country questions.
+  const askAiContext = {
+    applicationScope: filters.applicationScope,
+    asOf:
+      filters.asOf ??
+      (initialCountryDetail.status === "available"
+        ? initialCountryDetail.asOf
+        : undefined),
+    countryIso3: directoryEntry.iso3,
+    powerKw: filters.powerKw,
+  };
+  // Directory name, as on /chat, so these questions match its starters.
+  const countryLabel = nameWithCode(
+    formatCountryDisplayName(
+      countryDirectoryDisplayIdentity(directoryEntry, undefined),
+      locale,
+    ),
+    directoryEntry.iso3,
+    locale,
+  );
 
   return (
     <>
       <LocaleRenderReceipt locale={locale} />
       <CountryExplorer
+        askAi={
+          <AskAiLinks
+            copy={dictionary.askAi}
+            links={askAiLinks(
+              askAiContext,
+              countryQuestions(askAiContext, countryLabel, locale),
+            )}
+          />
+        }
         initialCountryDetail={initialCountryDetail}
         initialCountryIso3={parsed.data}
         initialCountryIndex={countryDirectory}
         initialCountryPanel={
           <CountryInitialPanel
             countryDirectoryEntry={directoryEntry}
-            countrySummary={initialMapResponse.countries.find(
-              ({ iso3: countryIso3 }) => countryIso3 === directoryEntry.iso3,
-            )}
+            countrySummary={countrySummary}
             detail={initialCountryDetail}
             dictionary={dictionary}
             hasGeometry={directoryEntry?.hasGeometry ?? false}

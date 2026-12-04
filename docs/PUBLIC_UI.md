@@ -239,6 +239,41 @@ real products remain unpublished, and missing evidence must still fail closed.
 Unscoped regulatory status uses structured country profiles. Explicit requests
 for original documents continue to use knowledge retrieval.
 
+When `/chat` has a validated country or model in its URL, these generic starters
+are replaced by two or three context starters built from that context (ADR-281):
+for a country, its applicable regulations, a comparison with CHN (omitted for
+CHN) and its next regulation change; for a model, its fit with the selected
+country (when there is one), what to prepare for a market and which markets suit
+it. Country and fit starters restate the application, power and date that are set,
+because the request carries only the text and `selectedCountryIso3`; the market and
+preparation starters do not. They send through the same guarded path as the generic
+starters; without a country or model, the generic live and offline-demo starters
+are unchanged.
+
+### "Ask AI" entry points
+
+Pages link into `/chat` with `buildChatHref()` (`src/features/ai/chat-url-context.ts`):
+`/chat?asOf&countryIso3&applicationScope&powerKw&productModelCode&prompt=`. The
+context is re-validated on arrival; a `prompt` over 2,000 characters is left out,
+never truncated. Opening such a link only pre-fills the composer. No URL sends a
+model request; only Send or a starter click does.
+
+- Country drawer: an "Ask AI" block with the country's applicable regulations, the
+  CHN comparison (not for CHN) and the next change, carrying the page's application,
+  power and query date (not the selected product).
+- Model page: which markets suit the model and what to prepare for a new market,
+  with the notice that a declaration is not certification and the catalogue is
+  fictional demo data.
+- Timeline: one link per change, dated on the change and carrying the country only
+  when the change has exactly one. The question names the regulation, countries and
+  date; a proposed date says it is not adopted and not binding, and demo rows say
+  they are fictional.
+
+Country and model questions state no regulation facts. A timeline question restates
+only what that change already shows. Question text is user input, never evidence:
+facts in the answer come from that turn's verified results, and the model's
+explanation is checked against them (ADR-280). The links are not prefetched.
+
 ### User journey corrections
 
 Natural sales-entry questions retain the stated country and power and ask for

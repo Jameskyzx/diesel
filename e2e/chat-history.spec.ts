@@ -115,10 +115,13 @@ for (const locale of ["en", "zh-CN"] as const) {
       await page.goto("/chat?countryIso3=DEU");
       await expect(page.getByTestId("chat-query-context")).toContainText("DEU");
       await expect(page.getByTestId("assistant-markdown")).toHaveCount(0);
+      // A country context offers its own starters (ADR-281).
       await expect(
         page.getByRole("button", {
-          name: dictionary.chatPage.starterCurrent,
-          exact: true,
+          name:
+            locale === "en"
+              ? /^Which emission regulations apply in .*\(DEU\)\?$/u
+              : /^.*（DEU）目前适用哪些排放法规？$/u,
         }),
       ).toBeEnabled();
     });

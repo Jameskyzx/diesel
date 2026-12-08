@@ -178,12 +178,12 @@ The current-state index. Detailed release narratives up to 2026-10-17 are frozen
 
 | Item | Current | Boundary |
 | --- | --- | --- |
-| Published regulation closure | 153 jurisdictions / 88 regulations / 1978 limits / 315 sources (repository; live after the next release, ADR-279) | Reviewed public-source fixtures; not legal advice |
+| Published regulation closure | 153 jurisdictions / 88 regulations / 1978 limits / 315 sources (live since release `0158edd8`, 2026-12-01, ADR-279; home page read back 2026-12-08) | Reviewed public-source fixtures; not legal advice |
 | Country directory | 178 ISO3 entries, 177 map features | Directory presence is not numeric-regulation coverage |
 | Approved real products / certifications | 0 / 0 | No real commercial-availability claim |
 | Product catalogue | Governed `catalog_engines`; fixture of 24 fictional `DEMO-` models | Declarations, not certification; public read returns demo rows only |
 | Demo governed products | 2 fictional configurations | Exercise `fit / not_fit / unknown` |
-| Market observations | 24 reviewed fixtures (CHN/USA/DEU/BRA, 2022/2023); 6 TUR fixtures (TÜİK) added locally 2026-11-26, not yet released | Not live market data |
+| Market observations | 24 reviewed fixtures (CHN/USA/DEU/BRA, 2022/2023); 6 TUR fixtures (TÜİK) in the repository since 2026-11-26 but not published: country-focused releases skip market data, and `/api/countries/TUR` returned no market metrics on 2026-12-08; publishing needs an `ingest-accepted-fixtures.ts --market-only` run | Not live market data |
 
 ## Quality checks / 质量检查
 

@@ -9382,7 +9382,8 @@ describe("accepted real-fact fixtures (ADR-015 sign-off)", () => {
     [
       "BRN",
       "BN-NATIONAL",
-      "https://www.agc.gov.bn/AGC%20Images/LAWS/ACT_PDF/R/CHAPTER%20068%20RG1%20%282022%29.pdf",
+      // The AGC site moved this file in 2026 (docs/REVERIFICATION-2026-12.md).
+      "https://www.agc.gov.bn/wp-content/uploads/2026/07/CAP-68-RG-1-2022-ED-ROAD-TRAFFIC-REGULATIONS.pdf",
       "https://www.jpd.gov.bn/SiteAssets/SitePages/Land%20Transport%20Department/Adverts/Safe%20and%20Smart%20Driving%20In%20Brunei%20Darussalam/Safe%20and%20Smart%20Driving%20in%20Brunei%20Darussalam%201st%20edition.pdf",
     ],
     [

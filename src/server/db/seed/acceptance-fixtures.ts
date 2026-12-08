@@ -12,6 +12,7 @@ import {
   november2026ReverificationTimestamp,
   withNovember2026SourceReverification,
 } from "@/server/db/seed/reverification-2026-11";
+import { withDecember2026SourceReverification } from "@/server/db/seed/reverification-2026-12";
 
 /**
  * M1 签核验收事实（ADR-015，2026-07-30 `docs/ACCEPTANCE.md` 总签核批准）。
@@ -5704,7 +5705,9 @@ export const fixtureSourcesAddedNovember2026: (typeof dataSources.$inferInsert)[
   ];
 
 export const fixtureSources: (typeof dataSources.$inferInsert)[] = [
-  ...withNovember2026SourceReverification(baseFixtureSources),
+  ...withDecember2026SourceReverification(
+    withNovember2026SourceReverification(baseFixtureSources),
+  ),
   ...fixtureSourcesAddedNovember2026,
 ];
 

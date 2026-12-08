@@ -19,6 +19,7 @@ import {
   november2026ReverifiedSourceIds,
   november2026StillStaleCountryIso3,
 } from "@/server/db/seed/reverification-2026-11";
+import { withDecember2026SourceReverification } from "@/server/db/seed/reverification-2026-12";
 
 const november = new Date(NOVEMBER_2026_REVERIFICATION_ISO);
 
@@ -92,6 +93,8 @@ describe("November 2026 re-verification", () => {
     expect(held).toHaveLength(5);
   });
 
+  // The accepted fixtures apply the December 2026 re-verification on top of
+  // this one (reverification-2026-12.test.ts covers that step).
   it.each([
     [
       "accepted",
@@ -127,7 +130,11 @@ describe("November 2026 re-verification", () => {
             verifiedAt: november,
           });
         } else {
-          expect(published[index]).toBe(source);
+          // Unchanged here; the December step returns the same row unless it
+          // re-verifies that source.
+          expect(published[index]).toEqual(
+            withDecember2026SourceReverification([source])[0],
+          );
         }
       });
       expect(moved).toBe(reverifiedCount);

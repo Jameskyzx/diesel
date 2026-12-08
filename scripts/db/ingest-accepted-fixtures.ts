@@ -52,6 +52,10 @@ import {
   NOVEMBER_2026_REVERIFICATION_ISO,
   november2026ReverifiedCountryIso3,
 } from "../../src/server/db/seed/reverification-2026-11";
+import {
+  DECEMBER_2026_REVERIFICATION_ISO,
+  december2026ReverifiedCountryIso3,
+} from "../../src/server/db/seed/reverification-2026-12";
 import * as schema from "../../src/server/db/schema";
 import { getDatabaseUrl } from "../../src/server/db/environment";
 import { createGovernanceRepository } from "../../src/server/repositories/governance-repository";
@@ -427,7 +431,15 @@ const november2026ReverifiedCountrySet = new Set(
   november2026ReverifiedCountryIso3,
 );
 
+const december2026ReverifiedCountrySet = new Set(
+  december2026ReverifiedCountryIso3,
+);
+
 function countrySignoffVerifiedAt(iso3: string): string {
+  // 2026-12 复核：11 月仍待复核、本轮来源全部确认的 4 国（docs/REVERIFICATION-2026-12.md）。
+  if (december2026ReverifiedCountrySet.has(iso3)) {
+    return DECEMBER_2026_REVERIFICATION_ISO;
+  }
   // 2026-11 全量复核：来源全部确认的 158 国以复核日期为准（docs/REVERIFICATION-2026-11.md）。
   if (november2026ReverifiedCountrySet.has(iso3)) {
     return NOVEMBER_2026_REVERIFICATION_ISO;

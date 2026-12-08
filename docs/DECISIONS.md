@@ -6822,7 +6822,7 @@
 
 ### ADR-279：发布队列覆盖完整的 178 国目录
 
-- 状态：Accepted；候选实现，尚未部署。
+- 状态：Accepted；`0158edd8`（2026-12-01）已部署，首页读回 153 / 88 / 1978 / 315。
 - 日期：2026-11-30
 - 决策：`portfolioReleaseCountryIso3s`、`publish-governance-country-fixtures.sh` 与
   `validate-public-governance.sh` 的国家清单在原 97 国（顺序不变）之后，按国家目录顺序追加
@@ -6850,7 +6850,7 @@
 
 ### ADR-280：模型讲解本轮已核实事实，服务端逐项核对后才发布
 
-- 状态：Accepted；候选实现，尚未部署；付费实时评测 v28 尚未运行。
+- 状态：Accepted；`7079bcf0`（2026-12-04）已部署；付费实时评测 `sales-chat-live-v28` 已于 2026-12-01 运行（见 `docs/STATUS.md`）。
 - 日期：2026-12-01
 - 决策：
   - 回传：harness 证据步骤在回答成立（`answered`）且不是知识检索时，除
@@ -6912,7 +6912,7 @@
 
 ### ADR-281：每个页面都能"问 AI"
 
-- 状态：Accepted；候选实现，尚未部署。
+- 状态：Accepted；`7079bcf0`（2026-12-04）已部署。
 - 日期：2026-12-01
 - 决策：
   - `buildChatHref()` 从国家抽屉移到 `src/features/ai/chat-url-context.ts`，抽屉继续使用。
@@ -6949,7 +6949,7 @@
 
 ### ADR-282：AI 按页摘录官方文件起草法规，人工确认后由另一位审核人发布
 
-- 状态：Accepted；候选实现，尚未部署。
+- 状态：Accepted；`7079bcf0`（2026-12-04）已部署（公开站屏蔽 `/admin`）。
 - 日期：2026-12-01
 - 决策：
   - 后台新增“AI 起草法规”面板与 `POST /api/admin/regulation-drafts/extract`（editor 及以上）。输入是一份
